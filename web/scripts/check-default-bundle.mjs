@@ -122,6 +122,9 @@ export function inspectBundle({ dist, env = process.env, requireManifest = false
     { name: 'sentimentResearch', markers: ['/api/market/sentiment/research'], allowed: reset, lazyOnly: true },
     { name: 'ownerResearch', markers: ['/api/research', '仅研究模拟', '.backtest-panel'],
       allowed: reset && !sharing, lazyOnly: true },
+    { name: 'ownerStrategies', markers: ['/api/strategies/reload-all',
+      '/api/strategies/ai-create', '/api/strategies/custom', '.strategy-owner'],
+      allowed: reset && !sharing, lazyOnly: true },
   ];
   const isolation = {};
   for (const rule of rules) {

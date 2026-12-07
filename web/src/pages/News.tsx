@@ -19,6 +19,7 @@ import type { ResearchState } from '../state';
 import { CsvExportButton } from '../export/CsvExportButton';
 import PromotedSummaryPreview from '../features/news/PromotedSummaryPreview';
 import { timestamp } from '../format';
+import { LazyLoadBoundary } from '../components/LazyLoadBoundary';
 
 function newsTimestamp(value?: string): string {
   return value ? `${timestamp(value)} 北京时间 UTC+08:00` : '未知（旧版元数据缺失）';
@@ -26,6 +27,9 @@ function newsTimestamp(value?: string): string {
 
 const NewsAITools = import.meta.env.VITE_PRIVATE_AI === '1'
   ? lazy(() => import('../features/ai/NewsAITools'))
+  : null;
+const MonitoringNews = import.meta.env.VITE_RESET_WORKBENCH === '1'
+  ? lazy(async () => ({ default: (await import('../features/monitoring/Monitoring')).MonitoringNews }))
   : null;
 const WordCloud = import.meta.env.VITE_RESET_WORKBENCH === '1'
   ? lazy(() => import('../features/news/WordCloud'))
@@ -240,6 +244,10 @@ export function News({
         />
       </div>}
     </div>
+    {MonitoringNews && <LazyLoadBoundary><Suspense fallback={<p role="status">正在加载消息监测…</p>}>
+      <MonitoringNews key={`${state.snapshot}:${state.date}`} snapshot={state.snapshot} date={state.date}
+        publicationAsOf={publicationAsOf} refreshToken={refreshToken} />
+    </Suspense></LazyLoadBoundary>}
     <div className="news-controls">
       <label>消息类型<select
         value={state.news_type}

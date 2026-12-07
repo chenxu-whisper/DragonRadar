@@ -304,6 +304,7 @@ test('sector flow opens the same topic drawer and missing membership cannot impl
     ...envelope(CURRENT, '2026-09-10', null), quality_flags: ['materialization_unavailable'],
   } }));
   await page.goto(`/?view=overview&snapshot=${CURRENT}&date=2026-09-10`);
+  await page.getByText('板块归档统计与覆盖', { exact: true }).click();
   const opener = page.getByRole('region', { name: '板块资金流', exact: true }).getByRole('button', { name: /资金流题材/ });
   await opener.click();
   const drawer = page.getByRole('dialog', { name: '题材详情 · 只读' });

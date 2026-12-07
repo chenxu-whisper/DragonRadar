@@ -204,7 +204,9 @@ test.describe('密度偏好', () => {
         return { name: a.textContent?.trim() ?? '', height: rect.height, left: rect.left, right: rect.right };
       });
     });
-    expect(anchors.length).toBe(6); // resetNavigation 固定 6 项：总览/消息/梯队/涨幅/监管/我的复盘（App.tsx）
+    expect(anchors.map(anchor => anchor.name)).toEqual([
+      '市场总览', '市场消息', '龙头梯队', '策略筛选', '涨幅分析', '监管观察', '我的复盘',
+    ]);
     for (const anchor of anchors) {
       expect(anchor.height, `导航锚点 ${anchor.name} 高度`).toBeGreaterThanOrEqual(44);
       expect(anchor.left).toBeGreaterThanOrEqual(0);
@@ -375,7 +377,7 @@ test.describe('命令面板', () => {
     await expect(paletteListbox(page).locator('.command-palette-group-label'))
       .toHaveText(['页面', '股票', '题材', '主题', '密度', '日期']);
     await expect(paletteGroup(page, '页面').getByRole('option'))
-      .toHaveText(['市场总览', '市场消息', '我的复盘', '涨幅分析', '监管观察', '龙头梯队']);
+      .toHaveText(['市场总览', '市场消息', '我的复盘', '涨幅分析', '监管观察', '策略筛选', '龙头梯队']);
     for (const label of ['切换为浅色主题', '切换为深色主题', '切换为紧凑密度', '切换为舒适密度', '聚焦日期选择']) {
       await expect(paletteOption(page, label)).toBeVisible();
     }
@@ -411,9 +413,9 @@ test.describe('命令面板', () => {
 
     const activeId = () => combobox.getAttribute('aria-activedescendant');
     const optionCount = await paletteListbox(page).getByRole('option').count();
-    // mockLeaders 下：6 页面 + 2 证券（ladder cells/candidates 去重后 TEST001/TEST002）
-    // + 1 题材（SEC001，RoleStatus 无 name 以 id 展示）+ 5 静态命令 = 14（fixtures/market.ts）
-    expect(optionCount).toBe(14);
+    // mockLeaders 下：7 页面 + 2 证券（ladder cells/candidates 去重后 TEST001/TEST002）
+    // + 1 题材（SEC001，RoleStatus 无 name 以 id 展示）+ 5 静态命令 = 15（fixtures/market.ts）
+    expect(optionCount).toBe(15);
     expect(await activeId()).toBe('command-palette-option-0');
     await page.keyboard.press('ArrowDown');
     expect(await activeId()).toBe('command-palette-option-1');
@@ -564,7 +566,7 @@ test.describe('命令面板', () => {
     await expect(paletteGroup(page, '股票')).toHaveCount(0);
     await expect(paletteGroup(page, '题材')).toHaveCount(0);
     await expect(paletteGroup(page, '页面').getByRole('option'))
-      .toHaveText(['市场总览', '市场消息', '涨幅分析', '监管观察', '龙头梯队']);
+      .toHaveText(['市场总览', '市场消息', '涨幅分析', '监管观察', '策略筛选', '龙头梯队']);
     await expect(paletteOption(page, '切换为深色主题')).toBeVisible();
     await expect(paletteOption(page, '切换为紧凑密度')).toBeVisible();
     await expect(paletteOption(page, '聚焦日期选择')).toBeVisible();

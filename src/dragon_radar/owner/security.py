@@ -70,6 +70,23 @@ def _query_path(path: str) -> bool:
     return path.startswith(QUERY_PATH)
 
 
+def _strategy_path(path: str) -> bool:
+    return (
+        path == "/api/strategies"
+        or path.startswith("/api/strategies/")
+        or (path.startswith("/api/stock/") and path.endswith("/factor-detail"))
+    )
+
+
+def _strategy_error(exc: Exception) -> BoundaryError:
+    mapped = _analysis_error(exc)
+    if mapped.status_code == 403:
+        return BoundaryError(403, "FORBIDDEN_GUEST", "Owner authorization required")
+    if mapped.status_code == 400:
+        return BoundaryError(400, "INVALID_PARAM", "Invalid request parameters")
+    return mapped
+
+
 def _analysis_error(exc: Exception) -> BoundaryError:
     if isinstance(exc, (SessionUnauthorized, CsrfForbidden)):
         return BoundaryError(403, "FORBIDDEN", "Access denied")
@@ -251,7 +268,9 @@ class OwnerGate:
         except (*OWNER_ERRORS, BoundaryError) as exc:
             if started:
                 raise
-            if (
+            if _strategy_path(scope["path"]):
+                exc = _strategy_error(exc)
+            elif (
                 _analysis_path(scope["path"])
                 or _news_review_path(scope["path"])
                 or _query_path(scope["path"])
@@ -264,7 +283,9 @@ class OwnerGate:
             if started:
                 raise
             exc = (
-                _analysis_error(exc)
+                _strategy_error(exc)
+                if _strategy_path(scope["path"])
+                else _analysis_error(exc)
                 if _analysis_path(scope["path"])
                 or _news_review_path(scope["path"])
                 or _query_path(scope["path"])

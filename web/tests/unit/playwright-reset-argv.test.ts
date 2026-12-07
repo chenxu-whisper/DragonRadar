@@ -95,7 +95,12 @@ describe('默认 playwright.config.ts 的 reset spec argv 检测', () => {
         VITE_PRIVATE_REVIEW: '0',
       });
     } else {
-      expect(config.testIgnore).toBe('**/reset-*.spec.ts');
+      expect(config.testIgnore).toEqual([
+        '**/reset-*.spec.ts', '**/v21-market.spec.ts',
+        '**/monitoring.spec.ts', '**/strategies.spec.ts',
+        '**/b8-residual.spec.ts', '**/parent-frontend-fixes.spec.ts',
+        '**/parent-source-clocks.spec.ts',
+      ]);
       expect(config.webServer).toBeDefined();
       expect(config.webServer?.env).toBeUndefined();
     }

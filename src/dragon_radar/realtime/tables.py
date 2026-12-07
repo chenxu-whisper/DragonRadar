@@ -323,6 +323,15 @@ realtime_sector_flow_points = Table(
     Column("net_inflow", Numeric),
     Column("unit", Text, nullable=False),
     Column("unavailable_reason", Text),
+    Column("currency", Text),
+    Column("basis", Text, nullable=False, server_default=text("'unknown'")),
+    Column("interval_start_at", DateTime(timezone=True)),
+    Column("source_sequence", BigInteger),
+    Column("session_id", Text),
+    Column("counter_id", Text),
+    Column("continuity", Text, nullable=False, server_default=text("'unknown'")),
+    Column("interval_net_inflow", Numeric),
+    Column("interval_unavailable_reason", Text, server_default=text("'basis_unknown'")),
     PrimaryKeyConstraint("id", name="realtime_sector_flow_points_pkey"),
     ForeignKeyConstraint(
         ["source_id", "batch_id"],
@@ -351,6 +360,48 @@ realtime_sector_flow_points = Table(
         "AND unavailable_reason !~ '^[[:space:]]*$'"
         ")",
         name="realtime_sector_flow_points_availability",
+    ),
+    CheckConstraint(
+        "basis IN ('unknown', 'cumulative', 'interval')",
+        name="realtime_sector_flow_basis",
+    ),
+    CheckConstraint(
+        "currency IS NULL OR currency ~ '^[A-Z]{3}$'",
+        name="realtime_sector_flow_currency",
+    ),
+    CheckConstraint(
+        "continuity IN ('unknown', 'contiguous', 'gap', 'reset')",
+        name="realtime_sector_flow_continuity",
+    ),
+    CheckConstraint(
+        "source_sequence IS NULL OR source_sequence >= 0",
+        name="realtime_sector_flow_sequence",
+    ),
+    CheckConstraint(
+        "interval_start_at IS NULL OR interval_start_at < event_at",
+        name="realtime_sector_flow_interval_order",
+    ),
+    CheckConstraint(
+        "(session_id IS NULL OR session_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$') "
+        "AND (counter_id IS NULL "
+        "OR counter_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$')",
+        name="realtime_sector_flow_identity",
+    ),
+    CheckConstraint(
+        "(interval_net_inflow IS NULL "
+        "AND interval_unavailable_reason IS NOT NULL "
+        "AND interval_unavailable_reason !~ '^[[:space:]]*$') "
+        "OR (interval_net_inflow IS NOT NULL "
+        "AND interval_unavailable_reason IS NULL "
+        "AND interval_net_inflow > '-Infinity'::numeric "
+        "AND interval_net_inflow < 'Infinity'::numeric "
+        "AND net_inflow IS NOT NULL "
+        "AND currency IS NOT NULL "
+        "AND basis IN ('cumulative', 'interval') "
+        "AND interval_start_at IS NOT NULL "
+        "AND session_id IS NOT NULL "
+        "AND continuity = 'contiguous')",
+        name="realtime_sector_flow_interval_availability",
     ),
     Index(
         "realtime_sector_flow_points_event",

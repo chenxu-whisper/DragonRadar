@@ -104,11 +104,18 @@ def read_evidence(service, token, task_id, revision, snapshot_id, evidence_id):
                 "date": selected.get("date"),
                 "security_id": selected.get("stock", {}).get("security_id"),
             }
-        else:
+        elif task_type == "strategy_create":
+            task_input = {
+                "date": selected.get("date"),
+                "description": selected.get("description"),
+            }
+        elif task_type == "daily_review":
             task_input = {
                 "date": selected.get("date"),
                 "notes_context": selected.get("notes_context"),
             }
+        else:
+            raise DataUnavailable
         try:
             expected = service._task_manifest(
                 snapshot,

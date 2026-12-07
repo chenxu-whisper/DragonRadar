@@ -12,9 +12,14 @@ import { reportIndexItems } from '../features/preferences/commands';
 import { useThemeMode } from '../hooks/useThemeMode';
 import { sortOverviewMembers, type MemberSort } from '../features/workbench/overview-members';
 import '../features/workbench/overview.css';
+import { MarketColumns } from '../features/market/MarketDisplay';
+import { validateSectorColumns } from '../features/market/model';
 
 const RealtimePanel = import.meta.env.VITE_RESET_WORKBENCH === '1'
   ? lazy(() => import('../features/realtime/RealtimePanel'))
+  : null;
+const MonitoringOverview = import.meta.env.VITE_RESET_WORKBENCH === '1'
+  ? lazy(async () => ({ default: (await import('../features/monitoring/Monitoring')).MonitoringOverview }))
   : null;
 const SentimentPanel = import.meta.env.VITE_RESET_WORKBENCH === '1'
   ? lazy(() => import('../features/research/SentimentPanel'))
@@ -44,6 +49,11 @@ export function OverviewContent({ state, patch, refreshToken, open, openResearch
   const resetOverview = useResource<WorkbenchEnvelope<ResetOverview>>(reset ? `/api/market/overview?${selector}` : null, state.snapshot, refreshToken);
   const resetHeatmap = useResource<WorkbenchEnvelope<ResetHeatmap>>(reset ? `/api/market/heatmap?${selector}&days=60` : null, state.snapshot, refreshToken);
   const resetSectors = useResource<WorkbenchEnvelope<{ sectors: ResetOverview['hot_sectors'] }>>(reset ? `/api/market/sector-flow?${selector}&top_n=10` : null, state.snapshot, refreshToken);
+  const sectorColumns = useMemo(() => {
+    if (resetSectors.data === undefined || resetSectors.error) return {};
+    try { return { value: validateSectorColumns(resetSectors.data, { snapshot: state.snapshot, date: state.date }) }; }
+    catch { return { error: '题材领涨领跌归档格式无效，已丢弃该响应。' }; }
+  }, [resetSectors.data, resetSectors.error, state.snapshot, state.date]);
   const resetSentiment = useResource<WorkbenchEnvelope<{ series: RawSentimentPoint[] }>>(reset ? `/api/market/sentiment?${selector}&days=20` : null, state.snapshot, refreshToken);
   const breadth = useResource<Envelope<Breadth>>(reset ? null : `${base}/overview`, state.snapshot, refreshToken);
   const params = new URLSearchParams({
@@ -127,6 +137,10 @@ export function OverviewContent({ state, patch, refreshToken, open, openResearch
     return <div className="overview-workbench">
       <div className="page-heading"><div><p className="eyebrow">发布事实 / 原始市场观测</p><h1>市场总览</h1></div><span className="muted">不含研究评分与阶段判断</span></div>
       <ResourceStatus resource={resetOverview} name="市场总览" />
+      {MonitoringOverview && <LazyLoadBoundary><Suspense fallback={<p role="status">正在加载市场监测…</p>}>
+        <MonitoringOverview key={`${state.snapshot}:${state.date}`} snapshot={state.snapshot} date={state.date}
+          publicationAsOf={publicationAsOf} refreshToken={refreshToken} />
+      </Suspense></LazyLoadBoundary>}
         <section id="workbench-indexes" tabIndex={-1} aria-label="指数行情" className="overview-indexes">
           <h2>指数行情</h2>
           <div className="index-strip">
@@ -213,7 +227,13 @@ export function OverviewContent({ state, patch, refreshToken, open, openResearch
         <section id="workbench-sector-flow" tabIndex={-1} aria-label="板块资金流" className="overview-section">
           <h2>板块资金流</h2>
           <ResourceStatus resource={resetSectors} name="题材统计" />
+          <p className="muted">领涨 / 领跌分别来自完整题材池的归档 TOP 10；零收益与未知不进入任一列。收益排行不是资金流。</p>
+          {sectorColumns.error && <p className="notice error" role="alert">{sectorColumns.error}</p>}
+          {!resetSectors.loading && <MarketColumns columns={sectorColumns.value ?? null}
+            selection={{ snapshot: state.snapshot, date: state.date }}
+            onTopic={openResearch ? (id, trigger) => openResearch('topic', id, trigger) : undefined} />}
           <p className="muted">使用板块流接口的快照统计；净流入缺失不等于零，不以涨幅替代资金流。</p>
+          <details><summary>板块归档统计与覆盖</summary>
           <div className="sector-list">{resetSectors.data?.data.sectors.map(item =>
             <button key={item.sector_id} onClick={event => openResearch?.('topic', item.sector_id, event.currentTarget)}>
               <strong>{item.name}</strong><span>成员 {item.member_count} · 中位收益 {ratio(item.median_return)}</span>
@@ -223,6 +243,7 @@ export function OverviewContent({ state, patch, refreshToken, open, openResearch
               <small>净流入：{item.net_inflow === null ? '不适用 · 数据缺失' : formatDecimal(String(item.net_inflow))}{item.net_inflow_reason && ` · ${item.net_inflow_reason}`}{item.quality_flags.includes('sample_insufficient') ? ' · 样本不足' : ''}</small>
             </button>)}</div>
           {resetSectors.data?.data.sectors.length === 0 && <p className="muted">当前快照未提供可用板块流数据。</p>}
+          </details>
         </section>
         <section id="workbench-heatmap" tabIndex={-1} aria-labelledby="heatmap-title" className="overview-section">
           <h2 id="heatmap-title">涨停情绪热力图</h2>
@@ -340,6 +361,8 @@ export function OverviewContent({ state, patch, refreshToken, open, openResearch
               securityIds={[...state.compare, ...(state.security ? [state.security] : [])]}
               sectorId={state.sector || undefined}
               refreshToken={refreshToken}
+              publicationSnapshot={state.snapshot}
+              publicationAsOf={resetOverview.data?.as_of}
             />
           </Suspense>
         </LazyLoadBoundary>}

@@ -8,6 +8,7 @@
 | 目的 | 文档 |
 | --- | --- |
 | 当前产品需求 | [开发需求 PRD](DragonRadar_开发需求PRD.md) |
+| v2.1 新增开发与验收 | [策略、市场与监控整合记录](acceptance/prd-v21.md) |
 | 本次全需求收口 | [2026-11-24 状态与设计入口](all-requirements-status-2026-11-24.md) |
 | 当前主工程整合与清理 | [2026-11-25 主工程记录](acceptance/all-requirements-main-integration-2026-11-25.md) |
 | 远端分支与评分验证整合 | [2026-11-25 远端整合记录](acceptance/remote-branch-integration-2026-11-25.md) |

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { EChartsCoreOption } from 'echarts/core';
 import { ApiError } from '../../api';
 import { Chart } from '../../components/Chart';
@@ -30,6 +30,9 @@ import type {
 } from './types';
 import type { RealtimeIdentity } from '../lineage/types';
 import { SourceClockBoundary } from '../lineage/SourceClockBoundary';
+import { FlowDisplay } from '../market/FlowDisplay';
+import { flowReadSelection, publicationRealtimeSelection } from '../market/flow';
+import { beijingDate } from '../monitoring/context';
 
 const SourceClocks = import.meta.env.VITE_PUBLIC_SHARING !== '1'
   ? lazy(() => import('../lineage/SourceClocks'))
@@ -64,6 +67,8 @@ interface Props {
   securityIds: string[];
   sectorId?: string;
   refreshToken?: number;
+  publicationSnapshot?: string;
+  publicationAsOf?: string;
 }
 
 const statusNames: Record<RealtimeStatus, string> = {
@@ -237,85 +242,11 @@ export function MinuteLedger({ response }: { response: MinuteResponse }) {
 }
 
 export function FlowLedger({ response }: { response: SectorFlowResponse }) {
-  const palette = chartThemeColors(useThemeMode() === 'dark').palette;
-  if (!response.data || response.data.points.length === 0) {
-    return <p className="empty">当前题材没有授权的分时资金流记录。</p>;
-  }
-  const points = response.data.points;
-  const available = points.filter(point => point.net_inflow !== null);
-  const unavailable = points.filter(point => point.net_inflow === null);
-  const units = [...new Set(points.map(point => point.unit))];
-  const availableUnits = units.filter(unit =>
-    available.some(point => point.unit === unit));
-  const mixedUnits = units.length > 1;
-  const option: EChartsCoreOption = {
-    grid: { left: 68, right: 16, top: mixedUnits ? 48 : 20, bottom: 36 },
-    legend: mixedUnits ? { top: 0 } : undefined,
-    xAxis: {
-      type: 'category',
-      data: points.map(point => timestamp(point.event_at).slice(-8, -3)),
-      boundaryGap: false,
-    },
-    yAxis: {
-      type: 'value',
-      name: mixedUnits ? '按序列单位' : units[0] ?? response.basis.unit ?? '',
-    },
-    tooltip: { trigger: 'axis', renderMode: 'richText' },
-    series: availableUnits.map((unit, index) => ({
-      name: mixedUnits ? `净流入 (${unit})` : '净流入',
-      type: 'line',
-      data: points.map(point =>
-        point.unit === unit && point.net_inflow !== null
-          ? decimalForChart(point.net_inflow)
-          : null),
-      connectNulls: false,
-      showSymbol: true,
-      lineStyle: { width: 1.5, color: palette[index % palette.length] },
-      itemStyle: { color: palette[index % palette.length] },
-    })),
-  };
-  return <>
-    {mixedUnits && <p className="muted">
-      检测到混合单位（{units.join('、')}），图表已按单位拆分序列；审计表保留每点原始单位。
-    </p>}
-    {available.length > 0 && <Chart
-      option={option}
-      description={mixedUnits
-        ? `题材分时净流入，包含混合单位 ${units.join('、')}；已按单位拆分序列，空值不连线。`
-        : `题材分时净流入，单位 ${units[0] ?? response.basis.unit ?? '未知'}；空值不连线。`}
-    />}
-    <TableScroll label="题材分时资金流审计记录横向滚动">
-      <table className="responsive-record-table" aria-label="题材分时资金流审计记录">
-        <thead><tr>
-          <th>来源时间</th><th>净流入</th><th>单位</th><th>批次 / 来源</th><th>状态</th>
-        </tr></thead>
-        <tbody>{points.map(point =>
-          <tr key={`${point.source_id}-${point.sector}-${point.event_at}`}>
-            <th data-label="来源时间">
-              <time dateTime={point.event_at}>{timestamp(point.event_at)}</time>
-            </th>
-            <td data-label="净流入">
-              {point.net_inflow === null ? '不可用' : number(point.net_inflow)}
-            </td>
-            <td data-label="单位">{point.unit}</td>
-            <td data-label="批次 / 来源">{point.batch_id}<small>{point.source_id}</small></td>
-            <td data-label="状态">
-              {point.unavailable_reason ?? '可用'}
-            </td>
-          </tr>)}</tbody>
-      </table>
-    </TableScroll>
-    {unavailable.map(point =>
-      <p className="leader-state" key={`${point.batch_id}-${point.event_at}`}>
-        <span className="status-token state-missing">不可用</span>
-        <span>资金流不可用：{point.unavailable_reason}</span>
-        <small><time dateTime={point.event_at}>{timestamp(point.event_at)}</time> · {point.batch_id}</small>
-      </p>)}
-  </>;
+  return <FlowDisplay response={response} />;
 }
 
 export default function RealtimePanel(props: Props) {
-  return <SourceClockBoundary key={JSON.stringify([props.date, props.securityIds, props.sectorId])}
+  return <SourceClockBoundary key={JSON.stringify([props.date, props.securityIds, props.sectorId, props.publicationSnapshot, props.publicationAsOf])}
     label="实时证据账本"><RealtimePanelContent {...props} /></SourceClockBoundary>;
 }
 
@@ -324,6 +255,8 @@ function RealtimePanelContent({
   securityIds,
   sectorId,
   refreshToken = 0,
+  publicationSnapshot,
+  publicationAsOf,
 }: Props) {
   const [inputs, setInputs] = useState({
     sourceId: '', quoteBatchId: '', minuteBatchId: '', flowBatchId: '', asOf: '',
@@ -332,28 +265,48 @@ function RealtimePanelContent({
     sourceId: undefined, quoteBatchId: undefined, minuteBatchId: undefined,
     flowBatchId: undefined, asOf: undefined,
   });
-  const shared = { sourceId: pins.sourceId, asOf: pins.asOf };
+  const [liveFlow, setLiveFlow] = useState(false);
+  const today = date === beijingDate(new Date());
+  useEffect(() => {
+    if (!liveFlow) return;
+    const expires = Date.parse(`${date}T00:00:00+08:00`) + 86400000;
+    const expire = () => { if (Date.now() >= expires) setLiveFlow(false); };
+    const timer = setTimeout(expire, Math.max(0, expires - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    window.addEventListener('online', expire);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+      window.removeEventListener('online', expire);
+    };
+  }, [date, liveFlow]);
+  const publication = publicationRealtimeSelection({ snapshot: publicationSnapshot, asOf: publicationAsOf }, pins);
+  const shared = { sourceId: pins.sourceId, asOf: publication.asOf };
   const selected = [...new Set(securityIds)].filter(Boolean);
   const primarySecurity = selected[0];
   const quoteSelection = useMemo<QuoteSelection>(
     () => ({ securityIds: selected, ...shared, batchId: pins.quoteBatchId }),
-    [selected.join('\0'), pins],
+    [selected.join('\0'), pins, publication.asOf],
   );
   const minuteSelection = useMemo<MinuteSelection | null>(
     () => primarySecurity ? { securityId: primarySecurity, date, ...shared, batchId: pins.minuteBatchId } : null,
-    [primarySecurity, date, pins],
+    [primarySecurity, date, pins, publication.asOf],
   );
   const anomalySelection = useMemo<AnomalySelection | null>(
     () => primarySecurity ? { securityId: primarySecurity, date, limit: 50, ...shared } : null,
-    [primarySecurity, date, pins],
+    [primarySecurity, date, pins, publication.asOf],
   );
   const flowSelection = useMemo<SectorFlowSelection | null>(
-    () => sectorId ? { sectorId, date, ...shared, batchId: pins.flowBatchId } : null,
-    [sectorId, date, pins],
+    () => publicationSnapshot || liveFlow
+      ? flowReadSelection(date, sectorId, { snapshot: publicationSnapshot, asOf: publicationAsOf }, pins, liveFlow)
+      : sectorId && publication.flowEnabled ? { sectorId, date, ...shared, batchId: pins.flowBatchId } : null,
+    [sectorId, date, pins, publication.asOf, publication.flowEnabled, publicationSnapshot, publicationAsOf, liveFlow, today],
   );
   const paths = useMemo(
-    () => realtimeRequestPaths(date, selected, sectorId, pins),
-    [date, selected.join('\0'), sectorId, pins],
+    () => publication.valid
+      ? realtimeRequestPaths(date, selected, publication.flowEnabled ? sectorId : undefined, { ...pins, asOf: publication.asOf })
+      : { quote: null, minute: null, anomaly: null, flow: null },
+    [date, selected.join('\0'), sectorId, pins, publication.valid, publication.flowEnabled, publication.asOf],
   );
 
   const quoteRaw = useRealtimeResource<unknown>(
@@ -364,9 +317,14 @@ function RealtimePanelContent({
     paths.minute,
     refreshToken,
   );
+  const flowPath = flowSelection ? realtimeRequestPaths(date, [], sectorId, {
+    sourceId: flowSelection.sourceId, flowBatchId: flowSelection.batchId, asOf: flowSelection.asOf,
+  }).flow : null;
   const flowRaw = useRealtimeResource<unknown>(
-    paths.flow,
+    flowPath,
     refreshToken,
+    liveFlow && today ? 60000 : null,
+    liveFlow && today ? Date.parse(`${date}T00:00:00+08:00`) + 86400000 : undefined,
   );
   const otherRevoked = [quoteRaw, minuteRaw, flowRaw].some(
     resource => resource.error?.status === 403 && resource.error.code === 'FORBIDDEN',
@@ -433,7 +391,7 @@ function RealtimePanelContent({
     .length > 0;
   const invalidPins = Boolean(
     !paths.quote && primarySecurity
-    || !paths.flow && sectorId,
+    || !flowPath && flowSelection,
   );
 
   return <section className="securities" aria-label="实时证据账本">
@@ -460,7 +418,21 @@ function RealtimePanelContent({
       <button type="submit">应用实时选择</button>
       <button type="button" onClick={() => rawResources.forEach(resource => resource.refresh())}>刷新实时证据</button>
     </form>
+    {sectorId && <div className="analysis-context">
+      <label>资金流读取模式 <select aria-label="资金流读取模式" value={liveFlow && today ? 'intraday' : 'fixed'}
+        onChange={event => setLiveFlow(event.target.value === 'intraday' && today)}>
+        <option value="fixed">盘后固定（历史归档）</option>
+        <option value="intraday" disabled={!today}>盘中最新（60 秒）</option>
+      </select></label>
+      {liveFlow && today
+        ? <p className="muted">仅显式来源，每 60 秒读取最新合法资金流批次；资金流忽略固定批次与 PIT。隐藏或离线暂停，不改变顶部发布身份。</p>
+        : <p className="muted">盘后固定模式保留来源、资金流批次与发布截止，不自动刷新。</p>}
+      {liveFlow && !pins.sourceId && <p className="muted">盘中资金流需要显式来源 ID；未配置时不请求、不推测来源。</p>}
+    </div>}
     {invalidPins && <p role="alert">实时选择无效；固定批次必须指定来源，PIT 必须为带时区的时间。不会回退到最新批次。</p>}
+    {publicationSnapshot && <p className="muted">独立实时证据，不属于历史发布事实。报价、分钟及异动读取截止不晚于发布 {publicationSnapshot} 的 {publicationAsOf ?? '未知截止'}；盘中资金流使用独立最新批次。</p>}
+    {publicationSnapshot && !publication.valid && <p role="alert">发布截止不可用或实时 PIT 晚于发布；已停止固定上下文读取，不回退到当前批次。</p>}
+    {publicationSnapshot && sectorId && !liveFlow && !publication.flowEnabled && <p className="muted">历史上下文的资金流需要固定来源 ID 与资金流批次 ID；未固定时不请求最新资金流。</p>}
 
     <ResourceStatus resource={quotes} name="实时报价" />
     <ResourceStatus resource={minutes} name="分钟记录" />

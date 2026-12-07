@@ -12,6 +12,14 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
 	}
 	route {
+		@strategyDenied {
+			not method GET HEAD
+			path /api/strategies /api/strategies/*
+		}
+		handle @strategyDenied {
+			header Content-Type application/json
+			respond "{\"code\":\"FORBIDDEN_GUEST\",\"message\":\"Owner authorization required\"}" 403
+		}
 		@write not method GET HEAD
 		respond @write 403
 
@@ -31,7 +39,7 @@
 
 		@publishedRead {
 			method GET HEAD
-			path_regexp publishedRead ^/api/(snapshots/(list|lineage|[0-9a-fA-F-]{36})|index/[^/]+/history|market/(overview|sector-flow|sentiment/research|sentiment|heatmap|daily-ai(/archives)?)|topics/[^/]+|search|limit-up/(ladder|continuity)|role/(candidates|evidence)|rank/range|compare/curves|stock/[^/]+(/kline)?|news(/[^/]+)?|regulation/(status|events))$
+			path_regexp publishedRead ^/api/(snapshots/(list|lineage|[0-9a-fA-F-]{36})|index/[^/]+/history|market/(overview|sector-flow|sentiment/research|sentiment|heatmap|daily-ai(/archives)?)|topics/[^/]+|search|limit-up/(ladder|ladder-summary|continuity)|role/(candidates|evidence)|rank/range|compare/curves|stock/[^/]+(/kline)?|news(/[^/]+)?|regulation/(status|events))$
 		}
 		reverse_proxy @publishedRead public-api:8000 {
 			header_up -Forwarded
@@ -43,9 +51,23 @@
 			header_up X-Dragon-Client-IP {http.request.remote.host}
 		}
 
+		@strategyRead {
+			method GET HEAD
+			path_regexp strategyRead ^/api/(strategies(/[A-Za-z0-9_-]{1,80}/(results|config))?|stock/[A-Za-z0-9_-]{1,200}/factor-detail)$
+		}
+		reverse_proxy @strategyRead public-api:8000 {
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Proto
+			header_up -X-Real-IP
+			header_up -X-Dragon-*
+			header_up X-Dragon-Client-IP {http.request.remote.host}
+		}
+
 		@realtimeRead {
 			method GET
-			path /api/realtime/quotes /api/realtime/minutes /api/realtime/anomalies /api/market/sector-flow/intraday
+			path /api/realtime/quotes /api/realtime/minutes /api/realtime/anomalies /api/market/sector-flow/intraday /api/market/fund-flow-intraday /api/market/overseas-index /api/market/unusual-events
 		}
 		reverse_proxy @realtimeRead public-api:8000 {
 			header_up -Forwarded

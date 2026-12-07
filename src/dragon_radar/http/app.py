@@ -33,12 +33,17 @@ from dragon_radar.http.selection import (
 )
 from dragon_radar.http.serialization import DecimalJSONResponse
 from dragon_radar.lhb.repository import LHBRepository
+from dragon_radar.monitoring.repository import MonitoringRepository
+from dragon_radar.monitoring.routes import install_monitoring_routes
 from dragon_radar.public_daily_ai.repository import PublicDailyAIRepository
 from dragon_radar.public_daily_ai.service import PublicDailyAIService
 from dragon_radar.publication.repository import PublicationRepository
 from dragon_radar.realtime.repository import RealtimeRepository
 from dragon_radar.storage.database import Database
 from dragon_radar.storage.repository import NotFound, Repository
+from dragon_radar.strategies.repository import StrategyRepository
+from dragon_radar.strategies.routes import install_strategy_routes
+from dragon_radar.strategies.service import StrategyService
 
 
 def get_repository(request: Request) -> Repository:
@@ -55,6 +60,8 @@ def create_workbench_app(
     analysis_repository: AnalysisJobRepository | None = None,
     realtime_repository: RealtimeRepository | None = None,
     lhb_repository: LHBRepository | None = None,
+    monitoring_repository: MonitoringRepository | None = None,
+    strategy_service: StrategyService | None = None,
 ) -> FastAPI:
     """No implicit migrations, ingestion, environment files, or private routers."""
     owned = repository is None
@@ -125,10 +132,25 @@ def create_workbench_app(
     app.state.realtime_repository = realtime_repository
     app.state.lhb_repository = lhb_repository
     register_error_handlers(app)
+    install_strategy_routes(
+        app,
+        service=strategy_service
+        or (
+            StrategyService(StrategyRepository(database))
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+    )
 
     @app.middleware("http")
     async def readonly(request: Request, call_next):
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            if request.url.path == "/api/strategies" or request.url.path.startswith(
+                "/api/strategies/"
+            ):
+                return error_response(
+                    403, "FORBIDDEN_GUEST", "Owner authorization required"
+                )
             return error_response(403, "FORBIDDEN", "Read-only API")
         return await call_next(request)
 
@@ -170,6 +192,15 @@ def create_workbench_app(
         return DecimalJSONResponse(snapshot_summary(snapshot))
 
     app.include_router(market_router)
+    install_monitoring_routes(
+        app,
+        repository=monitoring_repository
+        or (
+            MonitoringRepository(database)
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+    )
     app.include_router(news_router)
     app.include_router(regulation_router)
     app.include_router(roles_router)

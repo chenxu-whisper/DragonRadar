@@ -14,7 +14,7 @@ from dragon_radar.http.contracts import (
     snapshot_envelope,
 )
 from dragon_radar.http.errors import DataUnavailable, StorageUnavailable
-from dragon_radar.http.routes.market import _published_payload
+from dragon_radar.http.routes.market import _published_payload, _published_response
 from dragon_radar.http.selection import (
     query_date,
     query_integer,
@@ -23,6 +23,7 @@ from dragon_radar.http.selection import (
 )
 from dragon_radar.http.serialization import DecimalJSONResponse
 from dragon_radar.publication.models import PublishedSnapshot
+from dragon_radar.readmodels.ladder_contract import LadderBlock, LeaderDisplayBlock
 from dragon_radar.readmodels.stock import _seal
 from dragon_radar.roles.adapters import adapt_role_evaluation
 from dragon_radar.roles.models import (
@@ -479,6 +480,41 @@ def _ladder_projection(snapshot, role_payload, market_payload, sector):
     return data, coverage
 
 
+@router.get("/api/limit-up/ladder-summary")
+def ladder_summary(request: Request):
+    query, trade_date, snapshot_id = _selection(request, set(), {"sector"})
+    snapshot = _select_publication(request, trade_date, snapshot_id)
+    if snapshot is None:
+        return DecimalJSONResponse(empty_envelope(trade_date))
+    payload, coverage, materialized = _published_payload(snapshot)
+    if not materialized or "ladder_summary" not in payload:
+        return _published_response(
+            snapshot,
+            None,
+            coverage,
+            materialization_unavailable=True,
+        )
+    try:
+        block = LadderBlock.model_validate(payload["ladder_summary"])
+        if block.trade_date != snapshot.trade_date:
+            raise ValueError("summary publication date mismatch")
+    except (ValueError, TypeError):
+        raise DataUnavailable from None
+    selected = block
+    if "sector" in query:
+        selected = next(
+            (item for item in block.topics if item.sector_id == query["sector"]),
+            None,
+        )
+        if selected is None:
+            raise NotFound("Topic not found in publication")
+    return _published_response(
+        snapshot,
+        selected.model_dump(mode="python", exclude={"topics"}),
+        selected.coverage.model_dump(),
+    )
+
+
 @router.get("/api/limit-up/ladder")
 def ladder(request: Request):
     query, trade_date, snapshot_id = _selection(request, set(), {"sector", "days"})
@@ -863,6 +899,23 @@ def candidates(request: Request):
                 }
             )
     output.sort(key=lambda item: (item["rank"], item["sector_id"], item["security_id"]))
+    display = None
+    if "leader_display" in market_payload:
+        try:
+            archived = LeaderDisplayBlock.model_validate(
+                market_payload["leader_display"],
+            )
+        except (ValueError, TypeError):
+            raise DataUnavailable from None
+        sector_ids = {topic["topic_id"] for topic in selected_topics}
+        display = {
+            "rule_version": archived.rule_version,
+            "topics": [
+                topic.model_dump(mode="json")
+                for topic in archived.topics
+                if topic.sector_id in sector_ids
+            ],
+        }
     return _response(
         snapshot,
         role_result,
@@ -871,6 +924,10 @@ def candidates(request: Request):
             "role": external_role,
             "statuses": statuses,
             "candidates": output,
+            "leader_display": display,
+            "leader_display_reason": (
+                "materialization_unavailable" if display is None else None
+            ),
             "change_summaries": change_summaries,
             "role_changes": role_changes,
             "total": len(output),

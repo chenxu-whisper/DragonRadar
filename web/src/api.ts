@@ -19,8 +19,9 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, options: { signal?: AbortSignal; snapshot?: string } = {}): Promise<T> {
-  const resetPath = /^\/api\/(?:snapshots\/(?:list|[\da-f]{8}-[\da-f]{4}-[1-5][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12})|market\/(?:overview|sector-flow|sentiment\/research|sentiment|heatmap)|limit-up\/(?:ladder|continuity)|role\/(?:candidates|evidence)|regulation\/(?:status|events)|rank\/range|compare\/curves|stock\/[^/?#]+(?:\/kline)?|news(?:\/[^/?#]+)?|topics\/[^/?#]+|search)(?:[?#]|$)/i.test(path);
-  if ((!path.startsWith('/api/v1/') && !resetPath) || path.includes('\\')) throw new ApiError(400, '仅允许同源只读接口。');
+  const resetPath = /^\/api\/(?:snapshots\/(?:list|[\da-f]{8}-[\da-f]{4}-[1-5][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12})|market\/(?:overview|sector-flow|sentiment\/research|sentiment|heatmap|overseas-index|unusual-events)|limit-up\/(?:ladder|ladder-summary|continuity)|role\/(?:candidates|evidence)|regulation\/(?:status|events)|rank\/range|compare\/curves|stock\/[^/?#]+(?:\/kline)?|news(?:\/[^/?#]+)?|topics\/[^/?#]+|search)(?:[?#]|$)/i.test(path);
+  const strategyReadPath = /^\/api\/(?:strategies(?:\/[A-Za-z0-9_-]{1,80}\/(?:results|config))?|stock\/[A-Za-z0-9_-]{1,200}\/factor-detail)(?:[?#]|$)/.test(path);
+  if ((!path.startsWith('/api/v1/') && !resetPath && !strategyReadPath) || path.includes('\\')) throw new ApiError(400, '仅允许同源只读接口。');
   const topicDetailPath = path.match(/^\/api\/topics\/([^/?#]+)(?:[?#]|$)/);
   if (topicDetailPath && topicDetailPath[1] !== 'rotation') {
     const selectors = new URLSearchParams(path.split('?', 2)[1] ?? '');
@@ -138,7 +139,7 @@ export async function request<T>(path: string, options: { signal?: AbortSignal; 
     }
     if (import.meta.env.VITE_RESET_WORKBENCH === '1') {
       const newsPath = path.match(/^\/api\/news(?:\/([^/?#]+))?(?:[?#]|$)/);
-      if (newsPath) {
+      if (newsPath && !['flash', 'popularity'].includes(newsPath[1] ?? '')) {
         const { validateNewsDetailResponse, validateNewsListResponse, validateWordcloudResponse } = await import('./features/news/api');
         const expected = {
           date: query.get('date') || '',

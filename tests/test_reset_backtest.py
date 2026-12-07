@@ -2612,17 +2612,17 @@ def test_0014_migration_is_unique_head_and_database_is_ready(database) -> None:
 
     from dragon_radar.storage.database import SCHEMA_REVISION
 
-    assert SCHEMA_REVISION == "0018_research_contract"
+    assert SCHEMA_REVISION == "0020_strategies"
     config = Config()
     config.set_main_option("script_location", "dragon_radar:migrations")
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0018_research_contract"]
+    assert script.get_heads() == ["0020_strategies"]
     assert script.get_revision("0014_research").down_revision == "0013_query"
     assert database.ready()
     with database.engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM alembic_version"))
-            == "0018_research_contract"
+            == "0020_strategies"
         )
     inspector = inspect(database.engine)
     assert {"research_backtest_runs", "research_backtest_cache"} <= set(

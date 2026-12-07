@@ -28,13 +28,31 @@ https://localhost:8443 {
 
 		@publishedRead {
 			method GET HEAD
-			path_regexp publishedRead ^/api/(snapshots/(list|lineage|[0-9a-fA-F-]{36})|index/[^/]+/history|market/(overview|sector-flow|sentiment/research|sentiment|heatmap|daily-ai(/archives)?)|topics/[^/]+|search|limit-up/(ladder|continuity)|role/(candidates|evidence)|rank/range|compare/curves|stock/[^/]+(/kline)?|news(/[^/]+)?|regulation/(status|events))$
+			path_regexp publishedRead ^/api/(snapshots/(list|lineage|[0-9a-fA-F-]{36})|index/[^/]+/history|market/(overview|sector-flow|sentiment/research|sentiment|heatmap|daily-ai(/archives)?)|topics/[^/]+|search|limit-up/(ladder|ladder-summary|continuity)|role/(candidates|evidence)|rank/range|compare/curves|stock/[^/]+(/kline)?|news(/[^/]+)?|regulation/(status|events))$
 		}
 		reverse_proxy @publishedRead 127.0.0.1:8001
 
+		@strategyRead {
+			method GET HEAD
+			path_regexp strategyRead ^/api/(strategies(/[A-Za-z0-9_-]{1,80}/(results|config))?|stock/[A-Za-z0-9_-]{1,200}/factor-detail)$
+		}
+		reverse_proxy @strategyRead 127.0.0.1:8001
+
+		@strategyWrite {
+			method POST
+			path_regexp strategyWrite ^/api/strategies/(custom|ai-create|reload-all|[A-Za-z0-9_-]{1,80}/run)$
+		}
+		reverse_proxy @strategyWrite 127.0.0.1:8001
+
+		@strategyConfig {
+			method PUT
+			path_regexp strategyConfig ^/api/strategies/[A-Za-z0-9_-]{1,80}/config$
+		}
+		reverse_proxy @strategyConfig 127.0.0.1:8001
+
 		@realtimeRead {
 			method GET
-			path /api/realtime/quotes /api/realtime/minutes /api/realtime/anomalies /api/realtime/lineage /api/market/sector-flow/intraday
+			path /api/realtime/quotes /api/realtime/minutes /api/realtime/anomalies /api/realtime/lineage /api/market/sector-flow/intraday /api/market/fund-flow-intraday /api/market/overseas-index /api/market/unusual-events
 		}
 		reverse_proxy @realtimeRead 127.0.0.1:8001
 

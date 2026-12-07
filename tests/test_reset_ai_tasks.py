@@ -302,7 +302,7 @@ def _submit(service, session, publication, **changes):
 def test_ai_schema_remains_ready_at_research_migration_head(database):
     from dragon_radar.storage.database import SCHEMA_REVISION
 
-    assert SCHEMA_REVISION == "0018_research_contract"
+    assert SCHEMA_REVISION == "0020_strategies"
     assert database.ready()
     tables = set(inspect(database.engine).get_table_names())
     assert {

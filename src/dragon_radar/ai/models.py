@@ -19,7 +19,9 @@ from pydantic import (
 from dragon_radar.domain.models import FrozenModel, UTCDateTime
 from dragon_radar.topics.models import ImmutableJsonObject
 
-TaskType = Literal["summarize", "topic_suggest", "explain_stock", "daily_review"]
+TaskType = Literal[
+    "summarize", "topic_suggest", "explain_stock", "daily_review", "strategy_create"
+]
 TaskStatus = Literal["pending", "running", "succeeded", "failed", "cancelled"]
 VerificationStatus = Literal["pending", "passed", "failed", "needs_human"]
 HumanReviewStatus = Literal["unreviewed", "accepted", "edited", "rejected"]
@@ -37,6 +39,7 @@ AI_INPUT_DOMAINS = {
     "topic_suggest": frozenset({"news"}),
     "explain_stock": frozenset({"market"}),
     "daily_review": frozenset({"market"}),
+    "strategy_create": frozenset({"market"}),
 }
 
 

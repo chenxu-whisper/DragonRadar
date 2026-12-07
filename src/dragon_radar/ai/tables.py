@@ -68,7 +68,8 @@ ai_tasks = Table(
     Column("completed_at", DateTime(timezone=True)),
     UniqueConstraint("owner_id", "idempotency_key"),
     CheckConstraint(
-        "task_type IN ('summarize', 'topic_suggest', 'explain_stock', 'daily_review')"
+        "task_type IN ('summarize', 'topic_suggest', 'explain_stock', 'daily_review', "
+        "'strategy_create')"
     ),
     CheckConstraint(
         "status IN ('pending', 'running', 'succeeded', 'failed', 'cancelled')"

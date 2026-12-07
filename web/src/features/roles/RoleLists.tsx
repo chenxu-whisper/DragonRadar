@@ -9,6 +9,8 @@ import {
   evidenceStatusLabel, reasonLabels, roleLabel, statusLabel,
 } from './labels';
 import type { RoleCandidate, RoleChange, RoleName, RoleSelection } from './types';
+import { CandidateCards } from './CandidateCards';
+import { validateLeaderDisplay } from '../market/model';
 
 export interface ReviewActionProps {
   snapshot: string; security: string;
@@ -61,6 +63,10 @@ export default function RoleLists({ selection, refreshToken, open, ReviewActions
     catch (error) { return { error: error instanceof Error ? error.message : '角色响应无效' }; }
   }, [resource.data, selection.snapshot, selection.date, selection.sector, selection.role]);
   const data = result.value?.data;
+  const display = useMemo(() => {
+    try { return { value: validateLeaderDisplay(data?.leader_display) }; }
+    catch { return { value: null, error: '展示分归档格式无效；保留原角色候选，不重算评分。' }; }
+  }, [data]);
   const candidates = useList(data?.candidates ?? EMPTY);
   const changes = useList(data?.role_changes ?? EMPTY);
   const status = selection.sector ? data?.statuses.find(item => item.sector_id === selection.sector)
@@ -86,6 +92,9 @@ export default function RoleLists({ selection, refreshToken, open, ReviewActions
       {result.error && <p className="notice error" role="alert">{result.error}</p>}
       {result.value?.data === null && <p>角色域未发布</p>}
       {!approved && <p>规则尚未批准，不展示正式候选。</p>}
+      {display.error && <p className="notice error" role="alert">{display.error}</p>}
+      {data && <CandidateCards candidates={data.candidates} display={display.value} selection={selection}
+        approved={approved} open={open} unavailableReason={data.leader_display_reason} />}
       {approved && status && <p className="leader-state">
         <strong>{status.status === 'insufficient' ? '角色输入不足'
           : status.status === 'no_candidate' ? '完整输入下暂无候选' : statusLabel(status.status)}</strong>

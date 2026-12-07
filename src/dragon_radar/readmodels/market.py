@@ -11,6 +11,11 @@ from dragon_radar.analytics.metrics import _decimal_context, _index, _observatio
 from dragon_radar.domain.models import LimitUpEvent, MarketBatch
 from dragon_radar.domain.quality import state_at
 from dragon_radar.readmodels.index_history import materialize_index_history
+from dragon_radar.readmodels.ladder_summary import (
+    materialize_ladder_summary,
+    materialize_leader_display,
+    sector_movers,
+)
 from dragon_radar.readmodels.sentiment_research import (
     REASON_NO_LIMIT_EVENTS,
     REASON_NO_TRADABLE_MEMBERS_FROM_YESTERDAY_GE2_SET,
@@ -794,6 +799,25 @@ def materialize_market(
     source_archive_id: UUID | None = None,
     source_archive_digest: str | None = None,
 ) -> dict[str, Any]:
+    """All published arithmetic is independent of caller Decimal settings."""
+    with localcontext(_decimal_context()):
+        return _materialize_market(
+            batch,
+            topic_batch,
+            market_snapshot_id=market_snapshot_id,
+            source_archive_id=source_archive_id,
+            source_archive_digest=source_archive_digest,
+        )
+
+
+def _materialize_market(
+    batch: MarketBatch,
+    topic_batch: TopicBatch | None,
+    *,
+    market_snapshot_id: UUID | None = None,
+    source_archive_id: UUID | None = None,
+    source_archive_digest: str | None = None,
+) -> dict[str, Any]:
     """Build every Task09 read model once, while publication inputs are bound."""
     returns, return_coverage = _daily_returns(batch, batch.trade_date)
     events = _valid_events(batch)
@@ -804,6 +828,12 @@ def materialize_market(
     sectors, historical_topics, topic_basis = _topics(
         batch, topic_batch, returns, events
     )
+    display_returns = returns
+    if topic_batch is not None and topic_batch.as_of < batch.as_of:
+        display_returns, _ = _daily_returns(
+            batch.model_copy(update={"as_of": topic_batch.as_of}),
+            batch.trade_date,
+        )
     common_stock_ids = _expected_common_stock_ids(batch)
     current_events = {
         security_id: events.get((batch.trade_date, security_id))
@@ -956,7 +986,17 @@ def materialize_market(
             "historical_topic_analysis": historical_topics,
             "topic_basis": topic_basis,
         },
-        "sector_flow": {"sectors": sectors, "topic_basis": topic_basis},
+        "sector_flow": {
+            "sectors": sectors,
+            "topic_basis": topic_basis,
+            **sector_movers(sectors),
+        },
+        "ladder_summary": materialize_ladder_summary(batch, topic_batch, events),
+        "leader_display": materialize_leader_display(
+            batch,
+            topic_batch,
+            display_returns,
+        ),
         "sentiment": {"series": sentiment_series},
         "sentiment_research": materialize_sentiment_research(research_series),
         "heatmap": {

@@ -389,6 +389,7 @@ def realtime_anomalies(request: Request):
     )
 
 
+@router.get("/api/market/fund-flow-intraday")
 @router.get("/api/market/sector-flow/intraday")
 def realtime_sector_flow(request: Request):
     query = query_values(
@@ -431,6 +432,18 @@ def realtime_sector_flow(request: Request):
             "event_at": item.point.event_at,
             "available_at": item.available_at,
             "net_inflow": item.point.net_inflow,
+            "amount": item.point.net_inflow,
+            "basis": item.point.basis,
+            "currency": item.point.currency,
+            "interval_start_at": item.point.interval_start_at,
+            "source_sequence": item.point.source_sequence,
+            "session_id": item.point.session_id,
+            "counter_id": item.point.counter_id,
+            "continuity": item.point.continuity,
+            "raw_unavailable_reason": item.point.unavailable_reason,
+            "interval_basis": "interval",
+            "interval_net_inflow": item.interval_net_inflow,
+            "interval_unavailable_reason": item.interval_unavailable_reason,
             "unit": item.point.unit,
             "unavailable_reason": item.point.unavailable_reason,
         }
@@ -438,6 +451,8 @@ def realtime_sector_flow(request: Request):
     ]
     units = {item.point.unit for item in result.items}
     unit = next(iter(units)) if len(units) == 1 else None
+    currencies = {item.point.currency for item in result.items}
+    currency = next(iter(currencies)) if len(currencies) == 1 else None
     return DecimalJSONResponse(
         _envelope(
             result,
@@ -446,7 +461,7 @@ def realtime_sector_flow(request: Request):
             source=source,
             source_version=source_version,
             unit=unit,
-            currency=unit if unit == "CNY" else None,
+            currency=currency,
         )
     )
 

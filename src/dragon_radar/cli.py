@@ -20,6 +20,7 @@ from dragon_radar.ingestion.local_json import load_licensed_market_json
 from dragon_radar.ingestion.runner import MarketIngestionRunner
 from dragon_radar.owner.cli import COMMANDS, add_commands, execute
 from dragon_radar.owner.security import OWNER_ERRORS
+from dragon_radar.production.trust import EvidenceError
 from dragon_radar.publication.models import PublicationCommand
 from dragon_radar.publication.service import PublicationService
 from dragon_radar.regulation.models import (
@@ -129,13 +130,19 @@ def _ai_integer(value: str, minimum: int, maximum: int) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
+    from dragon_radar.strategies.cli import register_commands
+
     parser = argparse.ArgumentParser(prog="dragon-radar")
     commands = parser.add_subparsers(dest="command", required=True)
+    register_commands(commands)
     commands.add_parser(
         "supplier-compare", help="Compare two frozen supplier archives offline"
     )
     commands.add_parser(
         "ai-output", help="Manage output licensing and validate summary selections"
+    )
+    commands.add_parser(
+        "monitoring", help="Import licensed monitoring archives and run workers"
     )
     commands.add_parser("migrate", help="Apply packaged PostgreSQL migrations")
     register = commands.add_parser(
@@ -305,6 +312,10 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     tokens = list(sys.argv[1:] if argv is None else argv)
     # Dedicated validators own these namespaces and run before shared storage.
+    if tokens and tokens[0] == "monitoring":
+        from dragon_radar.monitoring.cli import main as monitoring_main
+
+        return monitoring_main(tokens[1:])
     if tokens and tokens[0] == "supplier-compare":
         from dragon_radar.ingestion.comparison_cli import main as compare_main
 
@@ -318,6 +329,11 @@ def main(argv: list[str] | None = None) -> int:
     ai_config = None
     summary_selections = ()
     try:
+        strategy_bundles = None
+        if args.command == "strategy" and args.strategy_command == "import":
+            from dragon_radar.strategies.cli import load_bundles
+
+            strategy_bundles = load_bundles(args.file)
         if args.command == "publication-publish" and args.summary_selections:
             from dragon_radar.public_daily_ai.cli import (
                 load_document,
@@ -359,6 +375,19 @@ def main(argv: list[str] | None = None) -> int:
             result = execute(args, repository)
             if result is None:
                 return 0
+        elif args.command == "strategy":
+            from dragon_radar.strategies.cli import run_command
+            from dragon_radar.strategies.repository import StrategyRepository
+
+            result = (
+                {
+                    "archive_id": StrategyRepository(database).ingest_inputs(
+                        strategy_bundles, key=args.key
+                    )
+                }
+                if strategy_bundles is not None
+                else run_command(args, database)
+            )
         elif args.command == "migrate":
             database.migrate()
             result = {"status": "migrated"}
@@ -654,6 +683,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except ValidationError:
         message = "Invalid JSON or payload structure"
+    except EvidenceError:
+        message = "Invalid local archive"
     except (OSError, UnicodeError):
         message = "Cannot read local input or start service"
     except CommandError:

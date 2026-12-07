@@ -295,6 +295,14 @@ def _valid_object_list(value: object) -> bool:
 
 def verify_output(manifest: Mapping, output: Mapping) -> VerificationResult:
     """Verify provider or human-edited output without trusting provider flags."""
+    if isinstance(manifest, Mapping) and manifest.get("task_type") == "strategy_create":
+        from dragon_radar.strategies.ai import verify_strategy_output
+
+        return verify_strategy_output(manifest, output)
+    return _verify_evidence_output(manifest, output)
+
+
+def _verify_evidence_output(manifest: Mapping, output: Mapping) -> VerificationResult:
     errors: list[str] = []
     dangerous, forged = _structured_field_failures(output)
     if forged:
@@ -692,12 +700,33 @@ def build_manifest_evidence(
             entry["unit"] = scalar_unit(path[-1], parent)
         entries.append(entry)
 
-    visit(
-        selected_input,
-        ["input"],
-        default_available,
-        default_identity,
-    )
+    if task_type == "strategy_create":
+        binding = selected_input.get("source_binding", {})
+        identity = ":".join(
+            str(binding.get(key, ""))
+            for key in (
+                "publication_id",
+                "market_snapshot_id",
+                "batch_id",
+                "source_id",
+                "source_version",
+                "grant_hash",
+            )
+        )
+        # Owner intent and the schema are instructions, not market facts.
+        visit(
+            binding,
+            ["input", "source_binding"],
+            default_available,
+            f"strategy_create:{identity}",
+        )
+    else:
+        visit(
+            selected_input,
+            ["input"],
+            default_available,
+            default_identity,
+        )
     return entries
 
 

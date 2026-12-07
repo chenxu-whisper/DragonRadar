@@ -28,14 +28,21 @@ from dragon_radar.http.routes.stock import router as stock_router
 from dragon_radar.http.routes.topics import router as topics_router
 from dragon_radar.http.selection import query_date, query_integer, query_values
 from dragon_radar.http.serialization import DecimalJSONResponse
+from dragon_radar.monitoring.repository import MonitoringRepository
+from dragon_radar.monitoring.routes import install_monitoring_routes
 from dragon_radar.public_daily_ai.repository import PublicDailyAIRepository
 from dragon_radar.public_daily_ai.service import PublicDailyAIService
 from dragon_radar.realtime.repository import RealtimeRepository
 from dragon_radar.storage.database import Database
 from dragon_radar.storage.repository import NotFound, Repository
+from dragon_radar.strategies.repository import StrategyRepository
+from dragon_radar.strategies.routes import READ_PATHS as STRATEGY_READ_PATHS
+from dragon_radar.strategies.routes import install_strategy_routes
+from dragon_radar.strategies.service import StrategyService
 
 PUBLIC_READ_PATHS = frozenset(
     {
+        *STRATEGY_READ_PATHS,
         "/api/snapshots/list",
         "/api/snapshots/lineage",
         "/api/snapshots/{snapshot_id}",
@@ -50,6 +57,7 @@ PUBLIC_READ_PATHS = frozenset(
         "/api/market/heatmap",
         "/api/search",
         "/api/limit-up/ladder",
+        "/api/limit-up/ladder-summary",
         "/api/limit-up/continuity",
         "/api/role/candidates",
         "/api/role/evidence",
@@ -66,6 +74,11 @@ PUBLIC_READ_PATHS = frozenset(
         "/api/realtime/minutes",
         "/api/realtime/anomalies",
         "/api/market/sector-flow/intraday",
+        "/api/market/fund-flow-intraday",
+        "/api/market/overseas-index",
+        "/api/news/popularity",
+        "/api/news/flash",
+        "/api/market/unusual-events",
     }
 )
 
@@ -216,7 +229,14 @@ class PublicProtocolGate:
             return
         method = scope["method"]
         if method not in {"GET", "HEAD"}:
-            response = error_response(403, "FORBIDDEN", "Read-only public API")
+            if scope["path"] == "/api/strategies" or scope["path"].startswith(
+                "/api/strategies/"
+            ):
+                response = error_response(
+                    403, "FORBIDDEN_GUEST", "Owner authorization required"
+                )
+            else:
+                response = error_response(403, "FORBIDDEN", "Read-only public API")
             await response(scope, receive, send)
             return
         header_names = {name.lower() for name, _value in scope.get("headers", ())}
@@ -279,6 +299,8 @@ def create_public_app(
     database_url: str | None = None,
     *,
     repository=None,
+    monitoring_repository: MonitoringRepository | None = None,
+    strategy_service: StrategyService | None = None,
 ) -> FastAPI:
     """Create only the public sharing API; owner and private services are absent."""
     owned = repository is None
@@ -328,6 +350,15 @@ def create_public_app(
         else None
     )
     register_error_handlers(app)
+    install_strategy_routes(
+        app,
+        service=strategy_service
+        or (
+            StrategyService(StrategyRepository(database))
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+    )
 
     @app.get("/health/live")
     def live():
@@ -368,6 +399,15 @@ def create_public_app(
             raise NotFound("Snapshot not found")
         return DecimalJSONResponse(snapshot_summary(snapshot))
 
+    install_monitoring_routes(
+        app,
+        repository=monitoring_repository
+        or (
+            MonitoringRepository(database)
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+    )
     for router in (
         market_router,
         news_router,

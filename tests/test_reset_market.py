@@ -711,6 +711,8 @@ async def test_publication_materializes_all_market_views_and_routes_only_read_th
         "sector_flow",
         "sentiment",
         "sentiment_research",
+        "ladder_summary",
+        "leader_display",
         "heatmap",
         "search",
         "stocks",

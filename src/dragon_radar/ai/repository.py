@@ -30,6 +30,7 @@ from dragon_radar.ai.tables import (
     ai_tasks,
 )
 from dragon_radar.ai.verification import verify_output
+from dragon_radar.publication.tables import publications
 from dragon_radar.storage.repository import Conflict, Forbidden, NotFound, _identifier
 
 MAX_ACTIVE_AI_TASKS_PER_OWNER = 8
@@ -771,6 +772,27 @@ class AITaskRepository:
                 raise NotFound("Publication not found")
             return row["input_manifest"]
 
+    def _authorize_strategy_completion(self, connection: Connection, row) -> None:
+        if self.publications is None:
+            raise Forbidden("Publication authorization is unavailable")
+        snapshot = self.publications.get_ai_snapshot(
+            connection,
+            row["snapshot_id"],
+            ai_domains=AI_INPUT_DOMAINS[row["task_type"]],
+        )
+        if snapshot is None:
+            raise NotFound("Publication not found")
+        # Match strategy completion's source-before-publication lock order.
+        status = connection.execute(
+            select(publications.c.status)
+            .where(publications.c.id == row["snapshot_id"])
+            .with_for_update(read=True)
+        ).scalar_one_or_none()
+        if status is None:
+            raise NotFound("Publication not found")
+        if status != "published":
+            raise Forbidden("Publication is not available")
+
     def succeed(
         self,
         lease: AITaskLease,
@@ -801,6 +823,9 @@ class AITaskRepository:
             )
         with self.database.engine.begin() as connection:
             row = self._active_lease(connection, lease)
+            strategy_completion = row["task_type"] == "strategy_create"
+            if strategy_completion:
+                self._authorize_strategy_completion(connection, row)
             now = self._now()
             row = self._ensure_template(connection, row, now)
             verification = verify_output(row["input_manifest"], result.content)
@@ -856,7 +881,13 @@ class AITaskRepository:
                 .mappings()
                 .one()
             )
-            return self._record(connection, completed)
+            record = self._record(connection, completed)
+            if strategy_completion:
+                # Locks prevent revocation, but not expiry while writing the draft.
+                self._authorize_strategy_completion(connection, row)
+                if row["lease_expires_at"] <= self._now():
+                    raise Conflict("AI task lease is no longer active")
+            return record
 
     def fail(
         self,

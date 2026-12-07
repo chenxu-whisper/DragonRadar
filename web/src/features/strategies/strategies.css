@@ -1,0 +1,56 @@
+.strategies { min-width: 0; color: var(--text-primary); }
+.strategy-heading, .strategy-results > header, .strategy-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.strategy-heading h1 { margin-bottom: 0; }
+.strategy-heading p, .strategy-card small { color: var(--text-secondary); }
+.strategy-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; }
+.strategy-toolbar form, .strategy-toolbar label { display: flex; align-items: center; gap: 8px; }
+.strategy-density { display: flex; gap: 12px; border: 0; margin-left: auto; padding: 0; }
+.strategy-density legend { float: left; margin-right: 12px; }
+.strategy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.strategy-card { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 16px; text-align: left; white-space: normal; height: 100%; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); border-radius: 8px; transition: border-color 120ms, background 120ms; }
+.strategy-card:hover, .strategy-card.selected { border-color: var(--accent); background: var(--bg-accent-soft); }
+.strategy-card.selected { box-shadow: inset 3px 0 var(--accent); }
+.strategy-card-heading { display: flex; flex-direction: column; gap: 4px; }
+.strategy-card-heading strong { font-size: 16px; }
+.strategy-card-description { flex: 1; color: var(--text-secondary); font-size: 13px; }
+.strategy-results { margin-top: 28px; border-top: 1px solid var(--border); }
+.strategy-run-identity { overflow-wrap: anywhere; font-size: 12px; color: var(--text-secondary); }
+.strategy-table-scroll { max-width: 100%; overflow-x: auto; background: var(--bg-surface); }
+.strategy-table-scroll table { width: 100%; border-collapse: collapse; }
+.strategy-table-scroll th, .strategy-table-scroll td, .strategy-factor-values td, .strategy-factor-values th { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.strategy-stock { display: flex; flex-direction: column; border: 0; background: transparent; text-align: left; color: var(--accent-strong); }
+.strategy-stock strong { color: var(--text-primary); }
+.strategy-up { color: var(--up); font-variant-numeric: tabular-nums; }
+.strategy-down { color: var(--down); font-variant-numeric: tabular-nums; }
+.strategy-tag { display: inline-block; margin: 2px; padding: 2px 6px; border-radius: 3px; background: var(--bg-accent-soft); color: var(--accent-strong); font-size: 12px; }
+.strategy-tag.volume { background: var(--state-ok-bg); color: var(--state-ok-text); }
+.strategy-tag.high, .strategy-tag.factor { background: var(--warn-soft); color: var(--warn-text); }
+.strategy-tag.role { background: #f1e9f7; color: #663789; }
+.strategy-results nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 0; }
+.strategy-dialog { width: min(760px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); padding: 24px; }
+.strategy-dialog::backdrop { background: var(--bg-backdrop); }
+.strategy-dialog header { position: sticky; top: -24px; background: var(--bg-surface); z-index: 1; padding: 8px 0; }
+.strategy-dialog pre, .strategy-dialog dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.strategy-factor-values { width: 100%; border-collapse: collapse; font-size: 13px; }
+.strategy-factor-values td, .strategy-factor-values th { white-space: normal; overflow-wrap: anywhere; }
+.strategy-inline-detail { width: min(800px, calc(100vw - 100px)); white-space: normal; padding: 12px; }
+.strategy-inline-detail p, .strategy-inline-detail dd { white-space: normal; overflow-wrap: anywhere; }
+.strategy-quality-warning { color: var(--warn-text); background: var(--warn-soft); padding: 8px 12px; white-space: normal; overflow-wrap: anywhere; }
+.strategy-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.strategy-charts section { min-width: 0; }
+.strategy-charts svg { display: block; width: 100%; max-height: 320px; color: var(--accent-strong); }
+.strategy-charts svg text { fill: var(--text-primary); font-size: 14px; }
+.strategy-chart-grid { fill: none; stroke: var(--text-secondary); stroke-width: 1; }
+.strategy-radar-values { fill: var(--bg-accent-soft); stroke: var(--accent-strong); stroke-width: 2; }
+.strategy-trend-values { fill: none; stroke: var(--accent-strong); stroke-width: 2; }
+.strategy-charts summary { cursor: pointer; padding: 8px 0; white-space: normal; }
+.strategy-dialog :focus-visible, .strategies :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+@media (max-width: 1150px) { .strategy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .strategy-grid { grid-template-columns: 1fr; }
+  .strategy-density { margin-left: 0; flex-wrap: wrap; }
+  .strategy-toolbar form { flex-wrap: wrap; }
+  .strategy-heading { align-items: flex-start; }
+  .strategy-charts { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .strategy-card { transition: none; } }

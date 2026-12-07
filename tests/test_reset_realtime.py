@@ -5475,9 +5475,24 @@ async def test_ex07_sector_flow_preserves_source_value_unit_and_null_reason():
         "net_inflow",
         "unit",
         "unavailable_reason",
+        "basis",
+        "amount",
+        "currency",
+        "interval_start_at",
+        "source_sequence",
+        "session_id",
+        "counter_id",
+        "continuity",
+        "raw_unavailable_reason",
+        "interval_basis",
+        "interval_net_inflow",
+        "interval_unavailable_reason",
     }
     assert point["net_inflow"] is None
     assert point["unavailable_reason"] == "field_not_authorized"
+    assert point["basis"] == "unknown"
+    assert point["interval_net_inflow"] is None
+    assert point["interval_unavailable_reason"] == "basis_unknown"
     assert "turnover" not in point
     assert repository.calls == [
         (

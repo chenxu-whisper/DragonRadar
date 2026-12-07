@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ResourceStatus, TableScroll, type Patch } from '../components/Common';
 import { UnavailableModules } from '../features/workbench/PageStructure';
 import { useResource } from '../hooks/useResource';
@@ -11,6 +11,8 @@ import type { ResetHeatmap, WorkbenchEnvelope } from '../types';
 import { SectionBoundary } from '../features/roles/SectionBoundary';
 import { reportIndexItems } from '../features/preferences/commands';
 import '../features/roles/leaders.css';
+import { LadderSummaryPanel, type LadderBucket } from '../features/market/MarketDisplay';
+import { filterLadderRows } from '../features/market/ladder';
 
 const RotationTimeline = import.meta.env.VITE_RESET_WORKBENCH === '1'
   ? lazy(() => import('../features/roles/RotationTimeline')) : null;
@@ -52,6 +54,12 @@ function Card({ stock, highlighted, activate }: {
 
 export function Leaders({ state, patch, open, refreshToken, ReviewActions, onOpenHistorical }: LeadersProps) {
   const selection = { snapshot: state.snapshot, date: state.date, sector: state.sector || undefined, days: 10 };
+  const filterKey = JSON.stringify([state.snapshot, state.date, state.sector, refreshToken]);
+  const [bucketFilter, setBucketFilter] = useState<{ key: string; bucket: LadderBucket } | null>(null);
+  const bucket = bucketFilter?.key === filterKey ? bucketFilter.bucket : null;
+  const onFilter = useCallback((next: LadderBucket | null) => {
+    setBucketFilter(next ? { key: filterKey, bucket: next } : null);
+  }, [filterKey]);
   const selectedRoles = ROLE_NAMES.filter(role => (state.roles ?? [state.role]).includes(role));
   const enabled = Boolean(state.snapshot && state.date);
   const ladder = useResource<unknown>(enabled ? ladderPath(selection) : null, state.snapshot, refreshToken);
@@ -85,6 +93,7 @@ export function Leaders({ state, patch, open, refreshToken, ReviewActions, onOpe
     columns: data.columns, total: data.total, cells: data.cells,
   }] : []);
   const rowDates = new Set(rows.map(row => row.trade_date));
+  const visibleRows = filterLadderRows(rows, selection, bucket?.security_ids ?? null);
   const anchorCells = !state.sector && heatmap.data?.snapshot_id === state.snapshot
     && heatmap.data?.trade_date === state.date
     ? heatmap.data.data?.cells.filter(cell => rowDates.has(cell.trade_date)) ?? [] : [];
@@ -117,12 +126,15 @@ export function Leaders({ state, patch, open, refreshToken, ReviewActions, onOpe
     {ladderResult.value?.data === null && <p>角色域未发布</p>}
     <UnavailableModules view="leaders" ids={[...(!data ? ['ladder'] : []), ...(!feedback ? ['continuity'] : [])]}
       loading={ladder.loading || continuity.loading} />
+    <LadderSummaryPanel key={filterKey} selection={selection} refreshToken={refreshToken} open={open}
+      selectedBoards={bucket?.boards} onFilter={onFilter} />
+    {bucket && <p role="status">已筛选{bucket.at_least ? '5板及以上' : `${bucket.boards}板`}：仅显示 {state.date} / {state.snapshot} 同归档证券集合；角色候选排序不变。</p>}
     {data && <section className="leaders-section" aria-labelledby="ladder-title">
       <div id="workbench-ladder" tabIndex={-1} className="section-heading"><h2 id="ladder-title">日期 × 板数</h2>
         <span>实际历史发布；同一证券仅计一次</span></div>
       <TableScroll label="日期与板数矩阵横向滚动">
         <table className="ladder-matrix" aria-label="日期与板数矩阵"><thead><tr><th>日期 / 发布 / 规则</th>{columns.map(board => <th key={board}>{board}板</th>)}</tr></thead>
-          <tbody>{[...rows].reverse().map(row => <tr key={row.trade_date}>
+          <tbody>{[...visibleRows].reverse().map(row => <tr key={row.trade_date}>
             <th>{row.trade_date}<br />{row.snapshot_id ?? '发布不可用'}<br />{row.rule_version ?? '规则不可用'}
               {row.status === 'unavailable' && <p>不可用 · {row.reasons.join('；')}</p>}</th>
             {columns.map(board => {

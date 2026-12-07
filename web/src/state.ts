@@ -1,17 +1,19 @@
 import { ROLE_NAMES, type RoleName } from './features/roles/types';
 
-export type View = 'overview' | 'analysis' | 'stock' | 'review' | 'news' | 'leaders' | 'regulation';
+export type View = 'overview' | 'analysis' | 'stock' | 'review' | 'news' | 'leaders' | 'regulation' | 'strategies';
 export type Sort = 'security_id' | 'code' | 'name' | 'close' | 'change' | 'amount' | 'interval_return' | 'excess_return' | 'maximum_drawdown' | 'amount_change';
 export type Adjustment = 'raw' | 'qfq' | 'hfq';
 export type NewsType = '' | 'news' | 'announcement' | 'research';
 export interface ResearchState {
+  strategy_id?: string; strategy_run?: string; strategy_density?: 'hidden' | 'compact' | 'standard' | 'detailed';
+  strategy_asset?: 'stock' | 'etf'; strategy_period?: 'all' | 'day' | 'minute';
   section?: string;
   view: View; snapshot: string; date: string; q: string; sort: Sort;
   order: 'asc' | 'desc'; page: number; page_size: number; n: number;
   rank_order?: 'asc' | 'desc';
   start: string; end: string; compare: string[]; security: string;
   benchmark: string; adj: Adjustment;
-  return_view: 'overview' | 'analysis' | 'leaders' | 'news' | 'review' | 'regulation'; note: string;
+  return_view: 'overview' | 'analysis' | 'leaders' | 'news' | 'review' | 'regulation' | 'strategies'; note: string;
   return_snapshot?: string; return_date?: string; return_sector?: string; roles?: RoleName[];
   market_filter: '' | 'up' | 'down' | 'flat' | 'limit_up' | 'limit_down';
   sector: string; role: RoleName;
@@ -57,9 +59,15 @@ export function parseState(search: string, allowPrivate = false, reset = false, 
   if (compare.some(v => !v || v.length > 200)) { invalid(); compare = []; }
   const page_size = integer('page_size', 50, 100);
   if (![20, 50, 100].includes(page_size)) invalid();
-  const views: readonly View[] = reset ? ['overview', 'analysis', 'stock', ...(allowResetReview ? ['review' as const] : []), 'news', 'leaders', 'regulation']
+  const views: readonly View[] = reset ? ['overview', 'analysis', 'stock', ...(allowResetReview ? ['review' as const] : []), 'news', 'leaders', 'regulation', 'strategies']
     : allowPrivate ? ['overview', 'analysis', 'stock', 'review'] : ['overview', 'analysis', 'stock'];
   let view = choice('view', views, 'overview');
+  if (reset && pathname === '/strategies' && !p.has('view')) view = 'strategies';
+  const strategyId = p.get('strategy') || '';
+  const strategyRun = p.get('run') || '';
+  const strategyIdentityValid = (!strategyId || /^[A-Za-z0-9_-]{1,200}$/.test(strategyId))
+    && (!strategyRun || (/^[A-Za-z0-9_-]{1,200}$/.test(strategyRun) && Boolean(strategyId)));
+  if (reset && !strategyIdentityValid) invalid();
   let pathSecurity: string | undefined;
   if (reset && pathname.startsWith('/stock/')) {
     view = 'stock';
@@ -117,13 +125,18 @@ export function parseState(search: string, allowPrivate = false, reset = false, 
     else invalid();
   }
   return { state: {
+    ...(reset ? { strategy_id: strategyIdentityValid ? strategyId : '',
+      strategy_run: strategyIdentityValid ? strategyRun : '',
+      strategy_density: choice('density', ['hidden', 'compact', 'standard', 'detailed'] as const, 'standard'),
+      strategy_asset: choice('asset_type', ['stock', 'etf'] as const, 'stock'),
+      strategy_period: choice('period', ['all', 'day', 'minute'] as const, 'day') } : {}),
     view, snapshot, note: note.toLowerCase(), date: date('date'), q: q.slice(0, 100), sort,
     order: choice('order', ['asc', 'desc'], 'asc'), page: integer('page', 1, 100000),
     page_size: [20, 50, 100].includes(page_size) ? page_size : 50,
     n: integer('n', 20, 250), start: date('start'), end: date('end'), compare, security,
     benchmark, adj: choice<Adjustment>('adj', ['raw', 'qfq', 'hfq'], 'raw'),
     return_view: choice<ResearchState['return_view']>('return_view', reset
-      ? ['overview', 'analysis', 'leaders', 'news', 'regulation', ...(allowResetReview ? ['review' as const] : [])]
+      ? ['overview', 'analysis', 'leaders', 'news', 'regulation', 'strategies', ...(allowResetReview ? ['review' as const] : [])]
       : ['overview', 'analysis'], 'overview'),
     market_filter: choice('market_filter', ['', 'up', 'down', 'flat', 'limit_up', 'limit_down'], ''),
     sector, role: selectedRole,
@@ -139,7 +152,7 @@ export function stateSearch(state: ResearchState, allowPrivate = false, reset = 
   const allowed = (reset && (allowResetReview || state.view !== 'review'))
     || ['overview', 'analysis', 'stock'].includes(state.view)
     || (allowPrivate && state.view === 'review');
-  const returnViews = reset ? ['overview', 'analysis', 'leaders', 'news', 'regulation', ...(allowResetReview ? ['review'] : [])] : ['overview', 'analysis'];
+  const returnViews = reset ? ['overview', 'analysis', 'leaders', 'news', 'regulation', 'strategies', ...(allowResetReview ? ['review'] : [])] : ['overview', 'analysis'];
   const normalized = { ...state, view: allowed ? state.view : 'overview', note: allowPrivate ? state.note : '',
     return_view: returnViews.includes(state.return_view) ? state.return_view : 'overview' };
   const p = new URLSearchParams();
@@ -156,6 +169,12 @@ export function stateSearch(state: ResearchState, allowPrivate = false, reset = 
   }
   if (reset) p.set('roles', ROLE_NAMES.filter(role => (state.roles ?? [state.role]).includes(role)).join(','));
   if (reset && state.return_sector !== undefined) p.set('return_sector', state.return_sector);
+  if (reset && (state.view === 'strategies' || state.return_view === 'strategies')) {
+    for (const [key, value] of Object.entries({ strategy: state.strategy_id, run: state.strategy_run,
+      density: state.strategy_density, asset_type: state.strategy_asset, period: state.strategy_period })) {
+      if (value) p.set(key, value);
+    }
+  }
   return `?${p}`;
 }
 

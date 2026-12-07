@@ -346,6 +346,7 @@ def five_fixture(tmp_path):
                     ("query", bits[0] == "1", True),
                     ("sentimentResearch", bits[0] == "1", True),
                     ("ownerResearch", bits[0] == "1" and bits[1] == "0", True),
+                    ("ownerStrategies", bits[0] == "1" and bits[1] == "0", True),
                 ]
             },
         }

@@ -199,6 +199,13 @@ def _sector_point(row: Mapping[str, Any]) -> SectorFlowPoint:
         net_inflow=row["net_inflow"],
         unit=row["unit"],
         unavailable_reason=row["unavailable_reason"],
+        currency=row["currency"],
+        basis=row["basis"],
+        interval_start_at=row["interval_start_at"],
+        source_sequence=row["source_sequence"],
+        session_id=row["session_id"],
+        counter_id=row["counter_id"],
+        continuity=row["continuity"],
     )
 
 
@@ -1147,6 +1154,11 @@ class RealtimeRepository(Repository):
         *,
         key: str,
     ) -> RealtimeImportResult:
+        from dragon_radar.realtime.flow import (
+            FLOW_INPUT_DEFAULTS,
+            derive_flow_intervals,
+        )
+
         batch = self._validate_type(batch, SectorFlowBatchInput, "batch")
         _identifier(key)
         payload, duplicate_identity = _sorted_relation_payload(
@@ -1154,6 +1166,11 @@ class RealtimeRepository(Repository):
             "points",
             lambda point: (point.sector_id, point.event_at),
         )
+        # Preserve pre-v2.1 hashes without stripping any original payload fields.
+        for point_payload in payload["points"]:
+            for field, default in FLOW_INPUT_DEFAULTS.items():
+                if point_payload[field] == default:
+                    del point_payload[field]
         digest = _canonical_hash({"kind": "sector_flow", "batch": payload})
         if duplicate_identity:
             self._raise_rejected(
@@ -1189,9 +1206,13 @@ class RealtimeRepository(Repository):
                                     "id": uuid4(),
                                     "source_id": batch.source_id,
                                     "batch_id": batch.batch_id,
-                                    **point.model_dump(),
+                                    **record.point.model_dump(),
+                                    "interval_net_inflow": record.interval_net_inflow,
+                                    "interval_unavailable_reason": (
+                                        record.interval_unavailable_reason
+                                    ),
                                 }
-                                for point in batch.points
+                                for record in derive_flow_intervals(batch)
                             ],
                         )
                     return self._finish_ingest(
@@ -1692,6 +1713,8 @@ class RealtimeRepository(Repository):
                     source_version=batch["source_version"],
                     available_at=batch["available_at"],
                     point=_sector_point(row),
+                    interval_net_inflow=row["interval_net_inflow"],
+                    interval_unavailable_reason=row["interval_unavailable_reason"],
                 )
                 for row in rows
             ),

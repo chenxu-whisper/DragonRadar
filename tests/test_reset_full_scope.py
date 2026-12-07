@@ -1,6 +1,6 @@
 """Task 29 full-scope final acceptance contracts.
 
-This suite does not replace the per-domain suites. It links the 57 PRD
+This suite does not replace the per-domain suites. It links the 58 PRD
 requirements and engineering extensions EX01-EX16 to their actually delivered
 evidence and pins cross-domain snapshot-binding rules. Task 27 B01/B02 are
 implemented research-only capabilities; the historical final acceptance keeps
@@ -68,34 +68,45 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
         ),
     },
     "M01": {
-        "tasks": "07、09",
+        "tasks": "07、09、PRD21-Task7/8/9",
         "evidence": (
             f"{T}test_reset_ingestion.py",
             f"{T}test_reset_market.py",
             f"{W}e2e/reset-market.spec.ts",
             "web/src/pages/Overview.tsx",
+            f"{T}test_v21_fund_flow.py",
+            f"{T}test_monitoring_routes.py",
+            f"{W}e2e/v21-market.spec.ts",
+            f"{W}e2e/monitoring.spec.ts",
         ),
     },
     "M02": {
-        "tasks": "09",
+        "tasks": "09、PRD21-Task7",
         "evidence": (
             f"{T}test_reset_market.py",
             f"{W}e2e/reset-market.spec.ts",
+            f"{T}test_v21_market_api.py",
+            f"{W}e2e/v21-market.spec.ts",
         ),
     },
     "N01": {
-        "tasks": "14",
+        "tasks": "14、PRD21-Task8/9",
         "evidence": (
             f"{T}test_reset_news.py",
             f"{W}e2e/reset-news.spec.ts",
             "web/src/pages/News.tsx",
+            f"{T}test_monitoring_routes.py",
+            f"{W}e2e/monitoring.spec.ts",
         ),
     },
     "N02": {
-        "tasks": "14",
+        "tasks": "14、PRD21-Task8/9",
         "evidence": (
             f"{T}test_reset_news.py",
             f"{W}e2e/reset-news.spec.ts",
+            f"{T}test_monitoring_repository.py",
+            f"{W}unit/monitoring-freshness.test.ts",
+            f"{W}e2e/monitoring.spec.ts",
         ),
     },
     "N03": {
@@ -107,20 +118,25 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
         ),
     },
     "L01": {
-        "tasks": "10、11、12",
+        "tasks": "10、11、12、PRD21-Task7",
         "evidence": (
             f"{T}test_reset_role_api.py",
             f"{T}test_reset_role_publication.py",
             f"{W}e2e/reset-leaders.spec.ts",
             "web/src/pages/Leaders.tsx",
+            f"{T}test_v21_market_ladder.py",
+            f"{W}unit/v21-market-ladder-filter.test.ts",
+            f"{W}e2e/v21-market.spec.ts",
         ),
     },
     "L02": {
-        "tasks": "07、11、12",
+        "tasks": "07、11、12、PRD21-Task7",
         "evidence": (
             f"{T}test_reset_role_publication.py",
             f"{T}test_reset_role_api.py",
             f"{W}e2e/reset-leaders.spec.ts",
+            f"{T}test_v21_market_ladder.py",
+            f"{W}e2e/v21-market.spec.ts",
         ),
     },
     "L03": {
@@ -153,6 +169,29 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
             f"{T}test_reset_market.py",
             f"{W}e2e/reset-navigation.spec.ts",
             "web/src/pages/SecurityDetail.tsx",
+        ),
+    },
+    "ST01": {
+        "tasks": "PRD21-Task1/2/3/4/5/6",
+        "status": "implemented",
+        "research_only": True,
+        "evidence": (
+            "tests/test_prd_contracts.py",
+            "docs/contracts/prd-v21-api.md",
+            "docs/contracts/strategy-rules-v1.md",
+            "docs/contracts/strategy-persistence-v1.md",
+            "docs/contracts/strategy-display-v1.md",
+            "tests/test_strategy_engine.py",
+            "tests/test_strategy_structural.py",
+            "tests/test_strategy_inputs.py",
+            "tests/test_strategy_repository.py",
+            "tests/test_strategy_worker.py",
+            "tests/test_strategy_route_integration.py",
+            "tests/test_strategy_ai.py",
+            "tests/test_v21_migrations.py",
+            "web/tests/unit/strategy-display.test.ts",
+            "web/tests/unit/strategy-watch.test.ts",
+            "web/tests/e2e/strategies.spec.ts",
         ),
     },
     "U01": {
@@ -196,10 +235,12 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
         ),
     },
     "R02": {
-        "tasks": "15、16",
+        "tasks": "15、16、PRD21-Task8/9",
         "evidence": (
             f"{T}test_reset_regulation.py",
             f"{W}e2e/reset-regulation.spec.ts",
+            f"{T}test_monitoring_events.py",
+            f"{W}e2e/monitoring.spec.ts",
         ),
     },
     "R03": {
@@ -275,10 +316,13 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
         ),
     },
     "A02": {
-        "tasks": "14、17、18",
+        "tasks": "14、17、18、PRD21-Task5/6",
         "evidence": (
             f"{T}test_reset_ai_tasks.py",
             f"{T}test_reset_news.py",
+            f"{T}test_strategy_ai.py",
+            f"{T}test_strategy_route_integration.py",
+            f"{W}e2e/strategies.spec.ts",
             f"{W}unit/reset-ai.test.ts",
         ),
     },
@@ -306,11 +350,14 @@ REQ_REGISTRY: dict[str, dict[str, object]] = {
         ),
     },
     "E01": {
-        "tasks": "21、29",
+        "tasks": "21、29、PRD21-Task8/9",
         "evidence": (
             f"{T}test_reset_realtime.py",
             f"{W}e2e/reset-realtime.spec.ts",
             "docs/acceptance/reset-realtime.md",
+            f"{T}test_monitoring_events.py",
+            f"{T}test_monitoring_postgres.py",
+            f"{W}e2e/monitoring.spec.ts",
         ),
     },
     "E02": {
@@ -622,13 +669,13 @@ def _route_index(app) -> dict[str, set[str]]:
 
 
 # ---------------------------------------------------------------------------
-# 57 REQ traceability
+# 58 REQ traceability, including the v2.1 research strategy implementation.
 # ---------------------------------------------------------------------------
 
 
-def test_req_registry_covers_exactly_the_57_prd_requirements():
+def test_req_registry_covers_exactly_the_58_prd_requirements():
     assert set(REQ_REGISTRY) == EXPECTED_REQS
-    assert len(REQ_REGISTRY) == 57
+    assert len(REQ_REGISTRY) == 58
     for req_id, entry in REQ_REGISTRY.items():
         assert isinstance(entry["tasks"], str) and entry["tasks"]
         evidence = entry["evidence"]
@@ -750,17 +797,17 @@ def test_public_app_has_no_post_and_no_private_namespace():
 # ---------------------------------------------------------------------------
 
 
-def test_migration_head_is_0018_research_contract_with_task27_revision():
+def test_migration_head_is_0020_strategies_with_task27_revision():
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
     from dragon_radar.storage.database import SCHEMA_REVISION
 
-    assert SCHEMA_REVISION == "0018_research_contract"
+    assert SCHEMA_REVISION == "0020_strategies"
     config = Config()
     config.set_main_option("script_location", "dragon_radar:migrations")
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0018_research_contract"]
+    assert script.get_heads() == ["0020_strategies"]
     revisions = {migration.revision for migration in script.walk_revisions()}
     assert "0014_research" in revisions
 

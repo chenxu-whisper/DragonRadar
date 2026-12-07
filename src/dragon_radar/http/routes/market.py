@@ -20,6 +20,7 @@ from dragon_radar.http.selection import (
 from dragon_radar.http.serialization import DecimalJSONResponse
 from dragon_radar.http.serialization import restore_decimal_fields as _restore_decimals
 from dragon_radar.publication.models import PublishedSnapshot
+from dragon_radar.readmodels.ladder_contract import SectorMovers
 from dragon_radar.readmodels.market import (
     MARKET_READ_MODEL_SCHEMA,
     MARKET_READ_MODEL_SCHEMA_VERSION,
@@ -155,6 +156,13 @@ def sector_flow(request: Request):
         return _published_response(
             snapshot, None, coverage, materialization_unavailable=True
         )
+    flow = payload["sector_flow"]
+    try:
+        movers = SectorMovers.model_validate(
+            {field: flow[field] for field in ("gainers", "losers") if field in flow}
+        )
+    except (ValueError, TypeError):
+        raise DataUnavailable from None
     sectors = list(payload["sector_flow"]["sectors"])
     sectors.sort(
         key=lambda item: (
@@ -168,6 +176,10 @@ def sector_flow(request: Request):
         {
             "sectors": sectors[:top_n],
             "topic_basis": payload["sector_flow"]["topic_basis"],
+            **{
+                field: rows[:top_n] if rows is not None else None
+                for field, rows in movers.model_dump(mode="python").items()
+            },
         },
         coverage,
     )

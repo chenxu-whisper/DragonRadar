@@ -339,9 +339,14 @@ _GATE_SPECS: dict[str, list[CommandSpec]] = {
             requires_test_counts=False,
         )
     ],
-    "frontend_e2e_legacy": [_spec(["npm", "run", "test:e2e"], cwd="web", timeout=1200)],
+    "frontend_e2e_legacy": [
+        _spec(["npm", "run", "test:e2e"], cwd="web", timeout=1200),
+        _spec(["npm", "run", "test:e2e:owner-regressions"], cwd="web", timeout=1200),
+        _spec(["npm", "run", "test:e2e:source-clocks"], cwd="web", timeout=1200),
+    ],
     "frontend_e2e_reset": [
         _spec(["npm", "run", "test:e2e:reset"], cwd="web", timeout=1200),
+        _spec(["npm", "run", "test:e2e:v21"], cwd="web", timeout=1200),
         _spec(
             [
                 "npm",

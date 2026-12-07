@@ -129,7 +129,17 @@ class AIService:
                 "date": trade_date.isoformat(),
                 "stock": {"security_id": security_id, **stocks[security_id]},
             }
-        else:
+        elif submission.task_type == "strategy_create":
+            from dragon_radar.strategies.ai import strategy_manifest_input
+
+            if set(task_input) != {"date", "description"}:
+                raise ValueError("Invalid strategy creation input")
+            trade_date = _date(task_input["date"], "date")
+            if trade_date != snapshot.trade_date:
+                raise Conflict("Task date does not match publication")
+            self._market(snapshot)
+            selected_input = strategy_manifest_input(snapshot, task_input)
+        elif submission.task_type == "daily_review":
             if set(task_input) != {"date", "notes_context"}:
                 raise ValueError("Invalid daily review input")
             trade_date = _date(task_input["date"], "date")
@@ -144,6 +154,8 @@ class AIService:
                 "notes_context": notes,
                 "market_overview": market.get("overview"),
             }
+        else:
+            raise ValueError("Unsupported AI task type")
         manifest = {
             "task_type": submission.task_type,
             "publication": self._publication_manifest(snapshot),

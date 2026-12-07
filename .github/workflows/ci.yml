@@ -266,6 +266,31 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+      - run: npm run test:e2e:owner-regressions
+      - run: npm run test:e2e:source-clocks
+
+  web_e2e_v21:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_CHANNEL: chromium
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:v21
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prd-v21-browser-evidence
+          path: web/.temp/v21-e2e/
+
   web_e2e_reset:
     runs-on: ubuntu-latest
     env:

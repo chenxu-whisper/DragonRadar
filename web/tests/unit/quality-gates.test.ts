@@ -48,6 +48,9 @@ describe('前端发布门禁', () => {
     expect(packageJson.scripts).toMatchObject({
       'test:e2e': 'playwright test --config playwright.config.ts',
       'test:e2e:reset': 'playwright test --config playwright.reset.config.ts',
+      'test:e2e:v21': 'node scripts/test-v21-e2e.mjs',
+      'test:e2e:owner-regressions': 'playwright test --config playwright.parent-frontend-fixes.config.ts',
+      'test:e2e:source-clocks': 'playwright test --config playwright.parent-source-clocks.config.ts',
       'test:e2e:private': 'playwright test --config playwright.private.config.ts',
       'test:e2e:ai:public': 'playwright test --config playwright.ai-public.config.ts',
       'test:e2e:ai:private': 'playwright test --config playwright.ai.config.ts',
@@ -56,7 +59,12 @@ describe('前端发布门禁', () => {
   });
 
   it('每个 spec 家族仅由匹配其环境的命令收集一次', () => {
-    expect(read('playwright.config.ts')).toContain("testIgnore: '**/reset-*.spec.ts'");
+    const v21Specs = ['v21-market.spec.ts', 'monitoring.spec.ts', 'strategies.spec.ts'];
+    const dedicatedSpecs = ['b8-residual.spec.ts', 'parent-frontend-fixes.spec.ts', 'parent-source-clocks.spec.ts'];
+    for (const pattern of ['reset-*.spec.ts', ...v21Specs, ...dedicatedSpecs]) {
+      expect(read('playwright.config.ts')).toContain(`'**/${pattern}'`);
+    }
+    for (const spec of v21Specs) expect(read('playwright.v21.config.ts')).toContain(`'${spec}'`);
     expect(read('playwright.reset.config.ts')).toContain("testMatch: 'reset-*.spec.ts'");
     expect(read('playwright.reset.config.ts')).toContain('explicitWorkbench');
     expect(read('playwright.reset.config.ts')).toContain("'**/reset-ai.spec.ts'");
@@ -69,7 +77,11 @@ describe('前端发布门禁', () => {
       .filter(file => file.endsWith('.spec.ts'));
     for (const spec of publicSpecs) {
       const owners = [
-        !spec.startsWith('reset-') && 'test:e2e',
+        !spec.startsWith('reset-') && !v21Specs.includes(spec) && !dedicatedSpecs.includes(spec) && 'test:e2e',
+        v21Specs.includes(spec) && 'test:e2e:v21',
+        spec === 'parent-frontend-fixes.spec.ts' && 'test:e2e:owner-regressions',
+        spec === 'parent-source-clocks.spec.ts' && 'test:e2e:source-clocks',
+        spec === 'b8-residual.spec.ts' && 'source-bound B8 operator runner',
         spec.startsWith('reset-') && !spec.startsWith('reset-ai') && 'test:e2e:reset',
         spec === 'reset-ai-public.spec.ts' && 'test:e2e:ai:public',
         spec === 'reset-ai.spec.ts' && 'test:e2e:ai:private',
@@ -86,8 +98,9 @@ describe('前端发布门禁', () => {
     const workflow = readFileSync(resolve(process.cwd(), '../.github/workflows/ci.yml'), 'utf8');
     const jobs = {
       web_quality: ['npm test', 'npm run build', 'npm run check:bundle', 'VITE_PRIVATE_REVIEW=1 npm run build'],
-      web_e2e_legacy: ['npm run test:e2e'],
+      web_e2e_legacy: ['npm run test:e2e', 'npm run test:e2e:owner-regressions', 'npm run test:e2e:source-clocks'],
       web_e2e_reset: ['npm run test:e2e:reset'],
+      web_e2e_v21: ['npm run test:e2e:v21'],
       web_e2e_private: ['npm run test:e2e:private'],
       web_e2e_ai_public: ['npm run test:e2e:ai:public'],
       web_e2e_ai_private: ['npm run test:e2e:ai:private'],

@@ -1,0 +1,6 @@
+.strategy-owner-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.strategy-owner-actions .strategy-dialog label { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.strategy-owner-actions .strategy-dialog textarea { min-height: 120px; width: 100%; font-family: inherit; }
+.strategy-owner-actions .strategy-dialog fieldset { border: 1px solid var(--border); }
+.strategy-condition { display: grid; grid-template-columns: 1fr 70px 1fr 70px; gap: 8px; align-items: center; margin: 12px 0; }
+@media (max-width: 600px) { .strategy-condition { grid-template-columns: 1fr 65px; } }

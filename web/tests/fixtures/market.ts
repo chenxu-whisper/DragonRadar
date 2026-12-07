@@ -88,6 +88,18 @@ export async function mockMarket(page: Page, state: MockState = {}) {
     coverage: resetCoverage,
     data,
   });
+  await page.route('**/api/limit-up/ladder-summary?**', route => {
+    if (state.denied) return route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } });
+    if (state.offline) return route.abort('failed');
+    const query = new URL(route.request().url()).searchParams;
+    const selected = query.get('snapshot_id') === OLD ? oldSnapshot : snapshot;
+    return route.fulfill({ json: {
+      ...resetSummary(selected),
+      trade_date: query.get('date'),
+      data: null,
+      quality_flags: ['materialization_unavailable'],
+    } });
+  });
   await page.route('**/api/market/**', async (route: Route) => {
     const url = new URL(route.request().url());
     const respond = (data: unknown) => route.fulfill({ json: resetEnvelope(data) });
@@ -260,6 +272,7 @@ export async function mockLeaders(page: Page, state: LeaderMockState = {},
     if (state.denied) return route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } });
     if (state.offline) return route.abort('failed');
     if (state.domainUnavailable) return route.fulfill({ json: roleEnvelope(null, ['role_missing']) });
+    if (url.pathname === '/api/limit-up/ladder-summary') return route.fallback();
     if (url.pathname === '/api/limit-up/ladder') {
       return route.fulfill({ json: roleEnvelope({
         columns: [1, 2],

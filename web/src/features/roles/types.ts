@@ -144,6 +144,8 @@ export interface RoleChange {
 }
 
 export interface CandidatesData {
+  leader_display?: unknown;
+  leader_display_reason?: string | null;
   role: RoleName;
   statuses: RoleStatus[];
   candidates: RoleCandidate[];

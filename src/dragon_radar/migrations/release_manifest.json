@@ -1,7 +1,7 @@
 {
   "schema": "dragon-radar.migration-release-manifest",
   "schema_version": 1,
-  "head": "0018_research_contract",
+  "head": "0020_strategies",
   "rollback_mode": "backup_restore_only",
   "supported_from": [
     "0001_foundation",
@@ -201,6 +201,20 @@
       "parent": "0017_analysis_limits",
       "sha256": "3143ea445be67a8cbe9b99e8903981b93d1c702bf8bc0e600411cb5e822810a5",
       "bytes": 3225
+    },
+    {
+      "filename": "0019_monitoring_flow.py",
+      "revision": "0019_monitoring_flow",
+      "parent": "0018_research_contract",
+      "sha256": "6f9a1082dfd48649f84691485437bf08b6f429aa9b4bc27958020e7d9dc75d51",
+      "bytes": 3524
+    },
+    {
+      "filename": "0020_strategies.py",
+      "revision": "0020_strategies",
+      "parent": "0019_monitoring_flow",
+      "sha256": "43ba5906f095cf78d5e7e2a986267413d32ef48494cbf8895bb6eb999c359c42",
+      "bytes": 1000
     }
   ]
 }

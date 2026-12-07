@@ -307,6 +307,22 @@ class AIWorker:
                 latency_ms=_elapsed_ms(started_ns),
             )
         latency_ms = _elapsed_ms(started_ns)
+        if lease.job.task_type == "strategy_create":
+            try:
+                self.repository.load_input(lease)
+            except Conflict:
+                return None
+            except (Forbidden, NotFound) as exc:
+                return self._write(
+                    self.repository.fail,
+                    lease,
+                    code=(
+                        "input_forbidden"
+                        if isinstance(exc, Forbidden)
+                        else "input_unavailable"
+                    ),
+                    latency_ms=latency_ms,
+                )
         try:
             return self._write(
                 self.repository.succeed,
@@ -318,6 +334,19 @@ class AIWorker:
                 latency_ms=latency_ms,
                 max_tokens=self.max_tokens,
                 max_cost=self.max_cost,
+            )
+        except (Forbidden, NotFound) as exc:
+            if lease.job.task_type != "strategy_create":
+                raise
+            return self._write(
+                self.repository.fail,
+                lease,
+                code=(
+                    "input_forbidden"
+                    if isinstance(exc, Forbidden)
+                    else "input_unavailable"
+                ),
+                latency_ms=latency_ms,
             )
         except AIProviderResultLimitExceeded:
             return self._write(

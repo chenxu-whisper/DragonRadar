@@ -25,6 +25,8 @@ const resetEnabled = import.meta.env.VITE_RESET_WORKBENCH === '1';
 const CompareMembership = !resetEnabled
   ? lazy(async () => ({ default: (await import('./components/CompareMembership')).CompareMembership }))
   : null;
+const Strategies = import.meta.env.VITE_RESET_WORKBENCH === '1'
+  ? lazy(() => import('./pages/Strategies')) : null;
 const publicSharing = import.meta.env.VITE_PUBLIC_SHARING === '1';
 const localReviewEnabled = resetEnabled && !publicSharing;
 const ownerResearchEnabled = resetEnabled && !publicSharing;
@@ -32,6 +34,7 @@ const resetNavigation = [
   { view: 'overview', text: '市场总览', Icon: BarChart3 },
   { view: 'news', text: '市场消息', Icon: Newspaper },
   { view: 'leaders', text: '龙头梯队', Icon: Layers },
+  { view: 'strategies', text: '策略筛选', Icon: Layers },
   { view: 'analysis', text: '涨幅分析', Icon: ChartNoAxesCombined },
   { view: 'regulation', text: '监管观察', Icon: ShieldCheck },
   ...(!publicSharing
@@ -165,6 +168,11 @@ export function Workbench({ privateFeatures }: { privateFeatures?: PrivateFeatur
   // 命令索引只保存在内存：仅由已加载 reset 页面经 dr:index-items 上报，去重上限 500。
   const [index, setIndex] = useState<SearchIndex>(EMPTY_INDEX);
   const context = stateSearch(state, privateEnabled, resetEnabled);
+  useEffect(() => {
+    if (resetEnabled && state.view === 'strategies' && window.location.pathname !== '/strategies') {
+      window.history.replaceState(window.history.state, '', `/strategies${window.location.search}${window.location.hash}`);
+    }
+  }, [context, state.view]);
   const list = useResource<Snapshot[] | ResetSnapshotList>(resetEnabled
     ? `/api/snapshots/list?${new URLSearchParams({ ...(state.date ? { date: state.date } : {}), limit: '100', offset: '0' })}`
     : !state.snapshot ? `/api/v1/snapshots?${new URLSearchParams({
@@ -203,7 +211,7 @@ export function Workbench({ privateFeatures }: { privateFeatures?: PrivateFeatur
       const change: Partial<ResearchState> = {
         view: 'review',
         security,
-        return_view: state.view === 'stock' ? state.return_view : state.view === 'review' ? 'review' : state.view === 'regulation' ? 'regulation' : state.view === 'leaders' ? 'leaders' : state.view === 'analysis' ? 'analysis' : state.view === 'news' ? 'news' : 'overview',
+        return_view: state.view === 'stock' ? state.return_view : state.view === 'strategies' ? 'strategies' : state.view === 'review' ? 'review' : state.view === 'regulation' ? 'regulation' : state.view === 'leaders' ? 'leaders' : state.view === 'analysis' ? 'analysis' : state.view === 'news' ? 'news' : 'overview',
         return_snapshot: state.view === 'stock' || state.view === 'review' ? state.return_snapshot || state.snapshot : state.snapshot,
         return_date: state.view === 'stock' || state.view === 'review' ? state.return_date || state.date : state.date,
         return_sector: state.view === 'stock' || state.view === 'review' ? state.return_sector ?? state.sector : state.sector,
@@ -356,7 +364,7 @@ export function Workbench({ privateFeatures }: { privateFeatures?: PrivateFeatur
       && current.boundState?.snapshot === selection.snapshot && current.boundState.date === selection.date
       && current.context === context ? null : { kind: 'security', id: selection.security, sector: selection.sector, trigger, context,
       boundState: { ...state, snapshot: selection.snapshot, date: selection.date, sector: selection.sector,
-        return_view: state.view === 'stock' ? state.return_view : state.view === 'review' ? 'review' : state.view === 'regulation' ? 'regulation' : state.view === 'leaders' ? 'leaders' : state.view === 'analysis' ? 'analysis' : state.view === 'news' ? 'news' : 'overview',
+        return_view: state.view === 'stock' ? state.return_view : state.view === 'strategies' ? 'strategies' : state.view === 'review' ? 'review' : state.view === 'regulation' ? 'regulation' : state.view === 'leaders' ? 'leaders' : state.view === 'analysis' ? 'analysis' : state.view === 'news' ? 'news' : 'overview',
         return_snapshot: state.snapshot, return_date: state.date, return_sector: state.sector },
     });
   };
@@ -483,6 +491,10 @@ export function Workbench({ privateFeatures }: { privateFeatures?: PrivateFeatur
               failed={Boolean(list.error || resetSummary.error)} />
           </Suspense>}
           {!resetEnabled && !state.snapshot && availableSnapshots.length === 0 && !list.loading && <div className="empty"><h1>{state.date ? '该日期没有可用快照' : '暂无可用快照'}</h1><p>请选择其他日期，或在数据准备完成后刷新。不会使用其他日期替代。</p></div>}
+          {Strategies && state.view === 'strategies' && <LazyLoadBoundary><Suspense fallback={<p role="status">正在加载策略筛选…</p>}>
+            <Strategies state={state} patch={patch} refreshToken={refreshToken} open={open}
+              asOf={snapshot?.as_of || ''} version={snapshot ? `v${snapshot.result.revision}` : ''} onForbidden={revoke} />
+          </Suspense></LazyLoadBoundary>}
           {snapshot && <>
             {CompareMembership && <LazyLoadBoundary><Suspense fallback={null}>
               <CompareMembership state={state} patch={patch} refreshToken={refreshToken} allowPrivate={privateEnabled} />

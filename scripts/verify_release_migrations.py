@@ -47,7 +47,7 @@ MANIFEST_SCHEMA = "dragon-radar.migration-release-manifest"
 MANIFEST_SCHEMA_VERSION = 1
 AUDIT_SCHEMA = "dragon-radar.release-migration-verification"
 AUDIT_SCHEMA_VERSION = 1
-RELEASE_HEAD = "0018_research_contract"
+RELEASE_HEAD = "0020_strategies"
 ROLLBACK_MODE = "backup_restore_only"
 SUPPORTED_FROM = [
     "0001_foundation",
@@ -70,6 +70,8 @@ INTERMEDIATE_REVISIONS = [
     "0015_daily_ai",
     "0016_clock_lineage",
     "0017_analysis_limits",
+    "0018_research_contract",
+    "0019_monitoring_flow",
     RELEASE_HEAD,
 ]
 MANIFEST_FIELDS = {
@@ -2502,8 +2504,12 @@ def _restore_schema_metadata():
     )
     for module in modules:
         importlib.import_module(module)
+    from dragon_radar.monitoring.tables import register_tables
     from dragon_radar.storage.models import metadata
+    from dragon_radar.strategies.tables import register_tables as register_strategies
 
+    register_tables(metadata)
+    register_strategies(metadata)
     return metadata
 
 

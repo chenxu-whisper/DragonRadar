@@ -75,8 +75,8 @@ async function mockResearchBoundary(page: Page): Promise<ResearchCall[]> {
 function liveEnvelope(data: unknown, changes: Record<string, unknown> = {}) {
   return {
     trade_date: DATE,
-    as_of: '2026-09-10T02:00:00Z',
-    // Realtime batches are deliberately NOT pinned to a daily publication.
+    as_of: snapshot.as_of,
+    // Independent batch identity, bounded by the selected publication's PIT.
     snapshot_id: null,
     source: 'licensed-feed',
     source_version: 'v1',
@@ -253,21 +253,29 @@ test('pinned daily publication survives 总览→梯队→涨幅 navigation whil
 
   await nav(page, '市场总览').click();
   await expect(page.getByRole('heading', { name: '市场总览', exact: true })).toBeVisible();
-  // Primary navigation keeps the global publication/date but intentionally clears
-  // the per-view security selection (useLocation destination contract); sector is
-  // remembered with the overview view, so its live flow ledger re-mounts.
+  // Navigation preserves publication/date/sector but clears security and the
+  // remounted ledger's local pins. Historical flow must not fall back to latest.
   await expect(page).toHaveURL(new RegExp(`snapshot=${ID}`));
   await expect(page).toHaveURL(/sector=SEC001/);
   await expect(page).not.toHaveURL(/security=/);
   await expect(page.getByLabel('快照版本')).toHaveValue(ID);
+  await expect(realtime.getByText(/历史上下文的资金流需要固定来源/)).toBeVisible();
+  expect(probes.flowUrls).toEqual([]);
+  await realtime.getByLabel('实时来源 ID', { exact: true }).fill('licensed-feed');
+  await realtime.getByLabel('资金流批次 ID', { exact: true }).fill(BATCH);
+  await realtime.getByRole('button', { name: '应用实时选择', exact: true }).click();
   await expect(realtime.getByRole('heading', { name: '题材分时资金流 · SEC001' })).toBeVisible();
-  await expect.poll(() => probes.flowUrls.length).toBeGreaterThan(0);
+  await expect(realtime.getByRole('table', { name: '题材分时资金流审计记录' })).toBeVisible();
+  expect(probes.flowUrls).toHaveLength(1);
+  expect(Object.fromEntries(probes.flowUrls[0].searchParams)).toEqual({
+    date: DATE, sector: SECTOR, source_id: 'licensed-feed', batch_id: BATCH, as_of: snapshot.as_of,
+  });
 
-  // Every live batch request (quotes/minutes/anomalies/intraday flow) stays keyed
-  // by its own batch inputs and is never bound to the pinned daily publication.
+  // Batch identity stays independent while every request obeys publication PIT.
   expect([...probes.realtimeUrls, ...probes.flowUrls].every(u =>
     u.searchParams.get('snapshot_id') === null
-    && u.searchParams.get('snapshot') === null)).toBe(true);
+    && u.searchParams.get('snapshot') === null
+    && u.searchParams.get('as_of') === snapshot.as_of)).toBe(true);
 
   // Task 27 owner boundary: passive navigation never writes to the research
   // namespace. The only research traffic is the analysis view's manifest READ,

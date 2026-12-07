@@ -21,6 +21,8 @@ from dragon_radar.http.routes.ai_publication import install_ai_publication_route
 from dragon_radar.http.routes.news import install_news_review_routes
 from dragon_radar.http.routes.query import install_query_routes
 from dragon_radar.http.routes.research import install_research_routes
+from dragon_radar.monitoring.repository import MonitoringRepository
+from dragon_radar.monitoring.routes import install_monitoring_routes
 from dragon_radar.news.repository import NewsRepository
 from dragon_radar.owner.repository import (
     DEFAULT_ORIGIN,
@@ -56,6 +58,9 @@ from dragon_radar.storage.repository import (
     QualityRejected,
     Repository,
 )
+from dragon_radar.strategies.repository import StrategyRepository
+from dragon_radar.strategies.routes import install_strategy_routes
+from dragon_radar.strategies.service import StrategyService
 
 _RESET_READ_PATHS = {
     "/api/snapshots/list",
@@ -72,6 +77,7 @@ _RESET_READ_PATHS = {
     "/api/market/heatmap",
     "/api/search",
     "/api/limit-up/ladder",
+    "/api/limit-up/ladder-summary",
     "/api/limit-up/continuity",
     "/api/role/candidates",
     "/api/role/evidence",
@@ -89,6 +95,7 @@ _RESET_READ_PATHS = {
     "/api/realtime/minutes",
     "/api/realtime/anomalies",
     "/api/market/sector-flow/intraday",
+    "/api/market/fund-flow-intraday",
     "/api/lhb",
     "/api/lhb/lineage",
     "/api/lhb/seats/{seat_id}",
@@ -106,6 +113,8 @@ def create_owner_app(
     ai_service: AIService | None = None,
     news_repository: NewsRepository | None = None,
     query_repository: QueryRepository | None = None,
+    monitoring_repository: MonitoringRepository | None = None,
+    strategy_service: StrategyService | None = None,
     origin: str = DEFAULT_ORIGIN,
 ) -> FastAPI:
     """No implicit migration, initialization, dotenv, proxy trust or public routes."""
@@ -231,6 +240,36 @@ def create_owner_app(
     app.state.news_repository = news_repository
     app.state.query_repository = query_repository
     app.state.owner_origin = origin
+    install_strategy_routes(
+        app,
+        service=strategy_service
+        or (
+            StrategyService(
+                StrategyRepository(
+                    database,
+                    owner_repository=owner_repository,
+                    market_repository=repository,
+                )
+            )
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+        owner=True,
+    )
+    install_monitoring_routes(
+        app,
+        repository=monitoring_repository
+        or (
+            MonitoringRepository(
+                database,
+                owner_repository=owner_repository,
+                require_public_sharing=False,
+            )
+            if database is not None and hasattr(database, "engine")
+            else None
+        ),
+        owner=True,
+    )
     # Copy only explicit Reset read routes. Do not mount a second application whose
     # lifecycle, exception handlers or request.app state could bypass this gate.
     workbench = create_workbench_app(

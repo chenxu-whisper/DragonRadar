@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import { ApiError } from '../../api';
 import { parseRealtimeJson, RealtimeDataFormatError } from './json';
+import type { FlowSemantics } from '../market/flow';
 import type {
   AnomalyData,
   AnomalyEvent,
@@ -52,6 +53,11 @@ const FLOW_KEYS = [
   'batch_id', 'source_id', 'source_version', 'sector', 'event_at', 'available_at',
   'net_inflow', 'unit', 'unavailable_reason',
 ] as const;
+const FLOW_SEMANTIC_KEYS = [
+  'basis', 'amount', 'currency', 'interval_start_at', 'source_sequence',
+  'session_id', 'counter_id', 'continuity', 'raw_unavailable_reason',
+  'interval_basis', 'interval_net_inflow', 'interval_unavailable_reason',
+] as const;
 const STATUSES = new Set<RealtimeStatus>(['complete', 'delayed', 'incomplete', 'unavailable']);
 const METRICS = new Set(['window_return', 'relative_volume', 'order_book_imbalance']);
 const ORDER_BOOK_STATUSES = new Set(['available', 'disabled', 'unavailable']);
@@ -78,7 +84,7 @@ export async function requestRealtime<T>(
   path: string,
   options: { signal?: AbortSignal } = {},
 ): Promise<T> {
-  const allowed = /^\/api\/(?:realtime\/(?:quotes|minutes|anomalies)|market\/sector-flow\/intraday)(?:[?#]|$)/i.test(path);
+  const allowed = /^\/api\/(?:realtime\/(?:quotes|minutes|anomalies)|market\/(?:sector-flow\/intraday|fund-flow-intraday))(?:[?#]|$)/i.test(path);
   if (!allowed || path.includes('\\')) throw new ApiError(400, '仅允许同源只读接口。');
   const controller = new AbortController();
   let rejectAbort: (reason: unknown) => void = () => {};
@@ -701,7 +707,8 @@ export function validateAnomalyResponse(
 
 function validateFlowPoint(value: unknown): SectorFlowPoint {
   const item = record(value, 'sector flow point');
-  exact(item, FLOW_KEYS, 'sector flow point');
+  const extended = FLOW_SEMANTIC_KEYS.some(key => key in item);
+  exact(item, extended ? [...FLOW_KEYS, ...FLOW_SEMANTIC_KEYS] : FLOW_KEYS, 'sector flow point');
   const netInflow = finite(item.net_inflow, 'sector flow value', true);
   const reason = nullableReason(item.unavailable_reason, 'sector flow reason');
   if ((netInflow === null) === (reason === null)) fail('sector flow reason');
@@ -709,7 +716,33 @@ function validateFlowPoint(value: unknown): SectorFlowPoint {
   const availableAt = timestamp(item.available_at, 'sector flow available timestamp');
   if (epochMicroseconds(availableAt, 'sector flow available timestamp')
     < epochMicroseconds(eventAt, 'sector flow event timestamp')) fail('sector flow timestamp order');
+  let semantics: FlowSemantics = {};
+  if (extended) {
+    if (!['unknown', 'cumulative', 'interval'].includes(item.basis as string)
+      || !['unknown', 'contiguous', 'gap', 'reset'].includes(item.continuity as string)
+      || item.interval_basis !== 'interval') fail('sector flow basis');
+    const amount = finite(item.amount, 'sector flow amount', true);
+    if (amount === null ? netInflow !== null : netInflow === null || !new Decimal(amount).eq(netInflow)) fail('sector flow amount alias');
+    const currency = nullableIdentifier(item.currency, 'sector flow currency');
+    const interval = finite(item.interval_net_inflow, 'sector flow interval amount', true);
+    const intervalReason = nullableReason(item.interval_unavailable_reason, 'sector flow interval reason');
+    const rawReason = nullableReason(item.raw_unavailable_reason, 'sector flow raw reason');
+    if (rawReason !== reason || (interval === null) === (intervalReason === null)) fail('sector flow interval availability');
+    const start = item.interval_start_at === null ? null : timestamp(item.interval_start_at, 'sector flow interval start');
+    const session = nullableIdentifier(item.session_id, 'sector flow session');
+    if (interval !== null && (!currency || !session || !start || item.basis === 'unknown'
+      || item.continuity !== 'contiguous' || netInflow === null
+      || epochMicroseconds(start, 'interval start') >= epochMicroseconds(eventAt, 'interval end'))) fail('sector flow interval metadata');
+    semantics = {
+      basis: item.basis as FlowSemantics['basis'], amount, currency,
+      interval_start_at: start, source_sequence: item.source_sequence === null ? null : integer(item.source_sequence, 'flow sequence'),
+      session_id: session, counter_id: nullableIdentifier(item.counter_id, 'sector flow counter'),
+      continuity: item.continuity as FlowSemantics['continuity'], raw_unavailable_reason: rawReason,
+      interval_basis: 'interval', interval_net_inflow: interval, interval_unavailable_reason: intervalReason,
+    };
+  }
   return {
+    ...semantics,
     batch_id: identifier(item.batch_id, 'sector flow batch'),
     source_id: identifier(item.source_id, 'sector flow source'),
     source_version: identifier(item.source_version, 'sector flow source version'),

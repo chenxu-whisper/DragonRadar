@@ -119,6 +119,148 @@
     },
     {
       "columns": [
+        "archive_id",
+        "filter_key"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "monitoring_views_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_views"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "monitoring_commands_archive_id_fkey",
+      "on_delete": "restrict",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "archive_id"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "monitoring_batches",
+      "table": "monitoring_commands"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "monitoring_records_archive_id_fkey",
+      "on_delete": "restrict",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "archive_id"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "monitoring_batches",
+      "table": "monitoring_records"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "monitoring_views_archive_id_fkey",
+      "on_delete": "restrict",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "archive_id"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "monitoring_batches",
+      "table": "monitoring_views"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "strategy_runs_archive_id_fkey",
+      "on_delete": "no_action",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "archive_id"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "strategy_input_archives",
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "monitoring_batches_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
+    },
+    {
+      "columns": [
+        "archive_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "strategy_input_archives_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_input_archives"
+    },
+    {
+      "columns": [
         "archive_version"
       ],
       "deferrable": false,
@@ -560,6 +702,25 @@
     },
     {
       "columns": [
+        "attempts"
+      ],
+      "deferrable": false,
+      "expression": "((attempts >= 0) AND (attempts <= 3))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_run_attempts",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
         "available_at",
         "event_at",
         "cooldown_bucket"
@@ -682,6 +843,25 @@
       "referenced_schema": "current_schema",
       "referenced_table": "publications",
       "table": "public_daily_ai_archives"
+    },
+    {
+      "columns": [
+        "basis"
+      ],
+      "deferrable": false,
+      "expression": "(basis = ANY (ARRAY['unknown'::text, 'cumulative'::text, 'interval'::text]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_basis",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
     },
     {
       "columns": [
@@ -1096,6 +1276,25 @@
     },
     {
       "columns": [
+        "continuity"
+      ],
+      "deferrable": false,
+      "expression": "(continuity = ANY (ARRAY['unknown'::text, 'contiguous'::text, 'gap'::text, 'reset'::text]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_continuity",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
+    },
+    {
+      "columns": [
         "continuous_boards"
       ],
       "deferrable": false,
@@ -1151,6 +1350,45 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "lhb_disclosure_seats"
+    },
+    {
+      "columns": [
+        "currency"
+      ],
+      "deferrable": false,
+      "expression": "((currency IS NULL) OR (currency ~ '^[A-Z]{3}$'::text))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_currency",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
+    },
+    {
+      "columns": [
+        "cutoff",
+        "ingested_at"
+      ],
+      "deferrable": false,
+      "expression": "(cutoff <= ingested_at)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_batch_clock",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
     },
     {
       "columns": [
@@ -1555,6 +1793,25 @@
     },
     {
       "columns": [
+        "expected_count"
+      ],
+      "deferrable": false,
+      "expression": "((expected_count > 0) AND (expected_count <= 5000))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_run_pool_bound",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
         "expected_revision",
         "resulting_revision"
       ],
@@ -1610,6 +1867,25 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "owner_pairing_limits"
+    },
+    {
+      "columns": [
+        "failures"
+      ],
+      "deferrable": false,
+      "expression": "(failures >= 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_failures_nonnegative",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_schedules"
     },
     {
       "columns": [
@@ -3409,6 +3685,110 @@
     },
     {
       "columns": [
+        "interval_net_inflow",
+        "interval_unavailable_reason",
+        "net_inflow",
+        "currency",
+        "basis",
+        "interval_start_at",
+        "session_id",
+        "continuity"
+      ],
+      "deferrable": false,
+      "expression": "(((interval_net_inflow IS NULL) AND (interval_unavailable_reason IS NOT NULL) AND (interval_unavailable_reason !~ '^[[:space:]]*$'::text)) OR ((interval_net_inflow IS NOT NULL) AND (interval_unavailable_reason IS NULL) AND (interval_net_inflow > '-Infinity'::numeric) AND (interval_net_inflow < 'Infinity'::numeric) AND (net_inflow IS NOT NULL) AND (currency IS NOT NULL) AND (basis = ANY (ARRAY['cumulative'::text, 'interval'::text])) AND (interval_start_at IS NOT NULL) AND (session_id IS NOT NULL) AND (continuity = 'contiguous'::text)))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_interval_availability",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
+    },
+    {
+      "columns": [
+        "interval_seconds"
+      ],
+      "deferrable": false,
+      "expression": "(interval_seconds > 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_interval_positive",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_schedules"
+    },
+    {
+      "columns": [
+        "interval_start_at",
+        "event_at"
+      ],
+      "deferrable": false,
+      "expression": "((interval_start_at IS NULL) OR (interval_start_at < event_at))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_interval_order",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
+    },
+    {
+      "columns": [
+        "kind",
+        "owner_id"
+      ],
+      "deferrable": false,
+      "expression": "((((kind)::text = 'builtin'::text) AND ((owner_id)::text = ''::text)) OR (((kind)::text <> 'builtin'::text) AND ((owner_id)::text <> ''::text)))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_definition_privacy",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_definitions"
+    },
+    {
+      "columns": [
+        "kind"
+      ],
+      "deferrable": false,
+      "expression": "((kind)::text = ANY ((ARRAY['builtin'::character varying, 'custom'::character varying, 'ai_generated'::character varying])::text[]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_definition_kind",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_definitions"
+    },
+    {
+      "columns": [
         "kind"
       ],
       "deferrable": false,
@@ -3425,6 +3805,44 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "review_notes"
+    },
+    {
+      "columns": [
+        "kind"
+      ],
+      "deferrable": false,
+      "expression": "((kind)::text = ANY ((ARRAY['overseas'::character varying, 'popularity'::character varying, 'flash'::character varying, 'events'::character varying])::text[]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_batch_kind",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
+    },
+    {
+      "columns": [
+        "kind"
+      ],
+      "deferrable": false,
+      "expression": "((kind)::text = ANY ((ARRAY['overseas'::character varying, 'popularity'::character varying, 'flash'::character varying, 'events'::character varying])::text[]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_schedule_kind",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_schedules"
     },
     {
       "columns": [
@@ -3837,6 +4255,25 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "realtime_quotes"
+    },
+    {
+      "columns": [
+        "ordinal"
+      ],
+      "deferrable": false,
+      "expression": "(ordinal >= 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_result_ordinal",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_results"
     },
     {
       "columns": [
@@ -5162,6 +5599,26 @@
     },
     {
       "columns": [
+        "principal",
+        "idempotency_key"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "strategy_commands_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_commands"
+    },
+    {
+      "columns": [
         "provider_published_at",
         "first_received_at"
       ],
@@ -5338,6 +5795,46 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "topic_snapshots"
+    },
+    {
+      "columns": [
+        "published",
+        "kind"
+      ],
+      "deferrable": false,
+      "expression": "((NOT published) OR ((kind)::text = 'builtin'::text))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_run_public_builtin",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
+        "published",
+        "owner_id"
+      ],
+      "deferrable": false,
+      "expression": "(NOT (published AND (owner_id IS NOT NULL)))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_private",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
     },
     {
       "columns": [
@@ -5623,6 +6120,25 @@
       "key_expressions": [],
       "kind": "check",
       "match_type": null,
+      "name": "monitoring_revision_positive",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_records"
+    },
+    {
+      "columns": [
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": "(revision > 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
       "name": "news_article_revisions_revision_check",
       "on_delete": null,
       "on_update": null,
@@ -5707,6 +6223,25 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "snapshots"
+    },
+    {
+      "columns": [
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": "(revision > 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_revision_positive",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_definitions"
     },
     {
       "columns": [
@@ -6412,6 +6947,111 @@
     },
     {
       "columns": [
+        "run_id",
+        "ordinal"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "unique",
+      "match_type": null,
+      "name": "strategy_results_run_id_ordinal_key",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_results"
+    },
+    {
+      "columns": [
+        "run_id",
+        "security_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "strategy_results_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_results"
+    },
+    {
+      "columns": [
+        "run_id",
+        "strategy_id",
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "strategy_results_run_id_strategy_id_revision_fkey",
+      "on_delete": "no_action",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "run_id",
+        "strategy_id",
+        "revision"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "strategy_runs",
+      "table": "strategy_results"
+    },
+    {
+      "columns": [
+        "run_id",
+        "strategy_id",
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "unique",
+      "match_type": null,
+      "name": "strategy_runs_run_id_strategy_id_revision_key",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
+        "run_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "strategy_runs_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
         "scope"
       ],
       "deferrable": false,
@@ -6736,6 +7376,26 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "withdrawal_records"
+    },
+    {
+      "columns": [
+        "session_id",
+        "counter_id"
+      ],
+      "deferrable": false,
+      "expression": "(((session_id IS NULL) OR (session_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$'::text)) AND ((counter_id IS NULL) OR (counter_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$'::text)))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_identity",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
     },
     {
       "columns": [
@@ -7987,6 +8647,47 @@
     {
       "columns": [
         "source_id",
+        "kind",
+        "idempotency_key"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "monitoring_commands_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_commands"
+    },
+    {
+      "columns": [
+        "source_id",
+        "kind"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "monitoring_schedules_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_schedules"
+    },
+    {
+      "columns": [
+        "source_id",
         "module"
       ],
       "deferrable": false,
@@ -8633,6 +9334,46 @@
     },
     {
       "columns": [
+        "source_sequence"
+      ],
+      "deferrable": false,
+      "expression": "((source_sequence IS NULL) OR (source_sequence >= 0))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "realtime_sector_flow_sequence",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "realtime_sector_flow_points"
+    },
+    {
+      "columns": [
+        "state",
+        "lease_token",
+        "lease_until"
+      ],
+      "deferrable": false,
+      "expression": "((((state)::text = 'running'::text) AND (lease_token IS NOT NULL) AND (lease_until IS NOT NULL)) OR (((state)::text <> 'running'::text) AND (lease_token IS NULL) AND (lease_until IS NULL)))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_run_lease_state",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
         "state",
         "reasons"
       ],
@@ -8707,6 +9448,25 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "regulation_calculations"
+    },
+    {
+      "columns": [
+        "state"
+      ],
+      "deferrable": false,
+      "expression": "((state)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying])::text[]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_run_state",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_runs"
     },
     {
       "columns": [
@@ -9059,6 +9819,25 @@
         "status"
       ],
       "deferrable": false,
+      "expression": "((status)::text = ANY ((ARRAY['hit'::character varying, 'miss'::character varying, 'input_unavailable'::character varying, 'not_applicable'::character varying])::text[]))",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "strategy_result_status",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_results"
+    },
+    {
+      "columns": [
+        "status"
+      ],
+      "deferrable": false,
       "expression": "((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'cancelled'::character varying])::text[]))",
       "initially_deferred": false,
       "key_expressions": [],
@@ -9167,6 +9946,129 @@
       "referenced_schema": null,
       "referenced_table": null,
       "table": "publication_results"
+    },
+    {
+      "columns": [
+        "strategy_id",
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "foreign_key",
+      "match_type": "simple",
+      "name": "strategy_runs_strategy_id_revision_fkey",
+      "on_delete": "no_action",
+      "on_update": "no_action",
+      "operators": [],
+      "referenced_columns": [
+        "strategy_id",
+        "revision"
+      ],
+      "referenced_schema": "current_schema",
+      "referenced_table": "strategy_definitions",
+      "table": "strategy_runs"
+    },
+    {
+      "columns": [
+        "strategy_id",
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "strategy_definitions_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "strategy_definitions"
+    },
+    {
+      "columns": [
+        "stream_key",
+        "batch_id"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "unique",
+      "match_type": null,
+      "name": "monitoring_batches_stream_key_batch_id_key",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
+    },
+    {
+      "columns": [
+        "stream_key",
+        "record_key",
+        "revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "primary_key",
+      "match_type": null,
+      "name": "monitoring_records_pkey",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_records"
+    },
+    {
+      "columns": [
+        "stream_key",
+        "stream_revision"
+      ],
+      "deferrable": false,
+      "expression": null,
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "unique",
+      "match_type": null,
+      "name": "monitoring_batches_stream_key_stream_revision_key",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
+    },
+    {
+      "columns": [
+        "stream_revision"
+      ],
+      "deferrable": false,
+      "expression": "(stream_revision > 0)",
+      "initially_deferred": false,
+      "key_expressions": [],
+      "kind": "check",
+      "match_type": null,
+      "name": "monitoring_stream_revision",
+      "on_delete": null,
+      "on_update": null,
+      "operators": [],
+      "referenced_columns": [],
+      "referenced_schema": null,
+      "referenced_table": null,
+      "table": "monitoring_batches"
     },
     {
       "columns": [
@@ -9401,7 +10303,7 @@
         "task_type"
       ],
       "deferrable": false,
-      "expression": "((task_type)::text = ANY ((ARRAY['summarize'::character varying, 'topic_suggest'::character varying, 'explain_stock'::character varying, 'daily_review'::character varying])::text[]))",
+      "expression": "((task_type)::text = ANY ((ARRAY['summarize'::character varying, 'topic_suggest'::character varying, 'explain_stock'::character varying, 'daily_review'::character varying, 'strategy_create'::character varying])::text[]))",
       "initially_deferred": false,
       "key_expressions": [],
       "kind": "check",
@@ -10054,6 +10956,40 @@
     {
       "access_method": "btree",
       "key_expressions": [
+        "archive_id",
+        "filter_key"
+      ],
+      "name": "monitoring_views_pkey",
+      "predicate": null,
+      "table": "monitoring_views",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "archive_id"
+      ],
+      "name": "monitoring_batches_pkey",
+      "predicate": null,
+      "table": "monitoring_batches",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "archive_id"
+      ],
+      "name": "strategy_input_archives_pkey",
+      "predicate": null,
+      "table": "strategy_input_archives",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
         "archive_type",
         "archive_id",
         "withdrawal_id"
@@ -10446,6 +11382,19 @@
       "name": "regulation_rules_effective",
       "predicate": null,
       "table": "regulation_rules",
+      "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "enabled",
+        "next_due",
+        "lease_until"
+      ],
+      "name": "monitoring_schedule_due",
+      "predicate": null,
+      "table": "monitoring_schedules",
       "unique": false,
       "valid": true
     },
@@ -11799,6 +12748,18 @@
     {
       "access_method": "btree",
       "key_expressions": [
+        "principal",
+        "idempotency_key"
+      ],
+      "name": "strategy_commands_pkey",
+      "predicate": null,
+      "table": "strategy_commands",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
         "publication_id",
         "domain"
       ],
@@ -11993,6 +12954,54 @@
       "predicate": null,
       "table": "regulation_rule_statuses",
       "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "run_id",
+        "ordinal"
+      ],
+      "name": "strategy_results_run_id_ordinal_key",
+      "predicate": null,
+      "table": "strategy_results",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "run_id",
+        "security_id"
+      ],
+      "name": "strategy_results_pkey",
+      "predicate": null,
+      "table": "strategy_results",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "run_id",
+        "strategy_id",
+        "revision"
+      ],
+      "name": "strategy_runs_run_id_strategy_id_revision_key",
+      "predicate": null,
+      "table": "strategy_runs",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "run_id"
+      ],
+      "name": "strategy_runs_pkey",
+      "predicate": null,
+      "table": "strategy_runs",
+      "unique": true,
       "valid": true
     },
     {
@@ -12615,6 +13624,45 @@
       "access_method": "btree",
       "key_expressions": [
         "source_id",
+        "kind",
+        "cutoff",
+        "ingested_at"
+      ],
+      "name": "monitoring_batch_read",
+      "predicate": null,
+      "table": "monitoring_batches",
+      "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "source_id",
+        "kind",
+        "idempotency_key"
+      ],
+      "name": "monitoring_commands_pkey",
+      "predicate": null,
+      "table": "monitoring_commands",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "source_id",
+        "kind"
+      ],
+      "name": "monitoring_schedules_pkey",
+      "predicate": null,
+      "table": "monitoring_schedules",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "source_id",
         "module"
       ],
       "name": "publication_module_controls_pkey",
@@ -12785,6 +13833,93 @@
       "name": "source_grants_pkey",
       "predicate": null,
       "table": "source_grants",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "state",
+        "created_at",
+        "run_id"
+      ],
+      "name": "strategy_run_queue",
+      "predicate": null,
+      "table": "strategy_runs",
+      "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "strategy_id",
+        "publication_id",
+        "created_at"
+      ],
+      "name": "strategy_run_read",
+      "predicate": null,
+      "table": "strategy_runs",
+      "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "strategy_id",
+        "revision"
+      ],
+      "name": "strategy_definitions_pkey",
+      "predicate": null,
+      "table": "strategy_definitions",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "stream_key",
+        "available_at"
+      ],
+      "name": "monitoring_record_pit",
+      "predicate": null,
+      "table": "monitoring_records",
+      "unique": false,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "stream_key",
+        "batch_id"
+      ],
+      "name": "monitoring_batches_stream_key_batch_id_key",
+      "predicate": null,
+      "table": "monitoring_batches",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "stream_key",
+        "record_key",
+        "revision"
+      ],
+      "name": "monitoring_records_pkey",
+      "predicate": null,
+      "table": "monitoring_records",
+      "unique": true,
+      "valid": true
+    },
+    {
+      "access_method": "btree",
+      "key_expressions": [
+        "stream_key",
+        "stream_revision"
+      ],
+      "name": "monitoring_batches_stream_key_stream_revision_key",
+      "predicate": null,
+      "table": "monitoring_batches",
       "unique": true,
       "valid": true
     },
@@ -13080,6 +14215,182 @@
         }
       ],
       "name": "security_state_history"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "filter_key",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload",
+          "nullable": false,
+          "type": "jsonb"
+        }
+      ],
+      "name": "monitoring_views"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "publication_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "identity",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "bundles",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "grants",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "created_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "name": "strategy_input_archives"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "stream_key",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "stream_revision",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "batch_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "kind",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "ranking_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "owner_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "published",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "cutoff",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "ingested_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload",
+          "nullable": false,
+          "type": "jsonb"
+        }
+      ],
+      "name": "monitoring_batches"
     },
     {
       "columns": [
@@ -17748,6 +19059,69 @@
           "name": "unavailable_reason",
           "nullable": true,
           "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "currency",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "basis",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "interval_start_at",
+          "nullable": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "source_sequence",
+          "nullable": true,
+          "type": "bigint"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "session_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "counter_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "continuity",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "interval_net_inflow",
+          "nullable": true,
+          "type": "numeric"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "interval_unavailable_reason",
+          "nullable": true,
+          "type": "text"
         }
       ],
       "name": "realtime_sector_flow_points"
@@ -18608,6 +19982,46 @@
         {
           "generated": null,
           "identity": null,
+          "name": "principal",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "idempotency_key",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "response",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "created_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "name": "strategy_commands"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
           "name": "publication_id",
           "nullable": false,
           "type": "uuid"
@@ -19008,6 +20422,219 @@
         }
       ],
       "name": "role_limit_rows"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "run_id",
+          "nullable": false,
+          "type": "character varying(36)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "security_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "strategy_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "revision",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "ordinal",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "status",
+          "nullable": false,
+          "type": "character varying(30)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload",
+          "nullable": false,
+          "type": "jsonb"
+        }
+      ],
+      "name": "strategy_results"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "run_id",
+          "nullable": false,
+          "type": "character varying(36)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "strategy_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "revision",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "owner_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "published",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "batch_id",
+          "nullable": true,
+          "type": "character varying(36)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "publication_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "identity",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "config",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "kind",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "expected_count",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "state",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "created_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "deadline_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "started_at",
+          "nullable": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "finished_at",
+          "nullable": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "lease_token",
+          "nullable": true,
+          "type": "character varying(36)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "lease_until",
+          "nullable": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "worker_id",
+          "nullable": true,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "attempts",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "failure_reason",
+          "nullable": true,
+          "type": "character varying(50)"
+        }
+      ],
+      "name": "strategy_runs"
     },
     {
       "columns": [
@@ -19799,6 +21426,121 @@
         {
           "generated": null,
           "identity": null,
+          "name": "kind",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "enabled",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "next_due",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "interval_seconds",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "lease_token",
+          "nullable": true,
+          "type": "character varying(36)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "worker_id",
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "lease_until",
+          "nullable": true,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "failures",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "last_error",
+          "nullable": true,
+          "type": "character varying(50)"
+        }
+      ],
+      "name": "monitoring_schedules"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "kind",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "idempotency_key",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        }
+      ],
+      "name": "monitoring_commands"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
           "name": "module",
           "nullable": false,
           "type": "character varying(40)"
@@ -19826,6 +21568,184 @@
         }
       ],
       "name": "publication_module_controls"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "strategy_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "revision",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "owner_id",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "kind",
+          "nullable": false,
+          "type": "character varying(20)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "name",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "enabled",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "config",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "config_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "rule_version",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "compute_version",
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "origin",
+          "nullable": true,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "created_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "name": "strategy_definitions"
+    },
+    {
+      "columns": [
+        {
+          "generated": null,
+          "identity": null,
+          "name": "stream_key",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "record_key",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "revision",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "archive_id",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "available_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "published_at",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "numeric_value",
+          "nullable": true,
+          "type": "numeric(56,18)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload_hash",
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "payload",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "grant",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "source_version",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "generated": null,
+          "identity": null,
+          "name": "provenance",
+          "nullable": false,
+          "type": "character varying(20)"
+        }
+      ],
+      "name": "monitoring_records"
     },
     {
       "columns": [
@@ -20884,6 +22804,82 @@
       "level": "STATEMENT",
       "name": "immutable_truncate",
       "table": "lhb_seats",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_truncate",
+      "table": "monitoring_batches",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_truncate",
+      "table": "monitoring_commands",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_truncate",
+      "table": "monitoring_records",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_truncate",
+      "table": "monitoring_views",
       "timing": "BEFORE",
       "update_of_columns": [],
       "when": null
@@ -22129,6 +24125,121 @@
       "deferrable": false,
       "enabled": "origin",
       "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "strategy_commands_no_truncate",
+      "table": "strategy_commands",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "strategy_definitions_no_truncate",
+      "table": "strategy_definitions",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "strategy_input_archives_no_truncate",
+      "table": "strategy_input_archives",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "strategy_results_no_truncate",
+      "table": "strategy_results",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "TRUNCATE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "strategy_runs_no_truncate",
+      "table": "strategy_runs",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "230ac9c6501d350aaea51c774d7cc7bf4529c73676d2689ca2e81a00a216fbeb",
+      "function_name": "strategy_guard_run",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "ROW",
+      "name": "strategy_runs_guard",
+      "table": "strategy_runs",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
         "UPDATE",
         "DELETE"
       ],
@@ -22639,6 +24750,86 @@
       "level": "STATEMENT",
       "name": "daily_kline_immutable",
       "table": "daily_kline",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_rows",
+      "table": "monitoring_batches",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_rows",
+      "table": "monitoring_commands",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_rows",
+      "table": "monitoring_records",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "554f6eafb6065724598c17b063b86983f2251d5523262c3a60a33e95183f7c2d",
+      "function_name": "reject_immutable_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "STATEMENT",
+      "name": "immutable_rows",
+      "table": "monitoring_views",
       "timing": "BEFORE",
       "update_of_columns": [],
       "when": null
@@ -23669,6 +25860,86 @@
       "deferrable": false,
       "enabled": "origin",
       "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "ROW",
+      "name": "strategy_commands_immutable",
+      "table": "strategy_commands",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "ROW",
+      "name": "strategy_definitions_immutable",
+      "table": "strategy_definitions",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "ROW",
+      "name": "strategy_input_archives_immutable",
+      "table": "strategy_input_archives",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "function_definition_sha256": "e75cf76258c481cfcf1edfdfe7d936ecab8162c57b053e8d2737a70e93f76069",
+      "function_name": "strategy_reject_mutation",
+      "function_schema": "current_schema",
+      "initially_deferred": false,
+      "level": "ROW",
+      "name": "strategy_results_immutable",
+      "table": "strategy_results",
+      "timing": "BEFORE",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": null,
+      "deferrable": false,
+      "enabled": "origin",
+      "events": [
         "UPDATE"
       ],
       "function_definition_sha256": "006698a28766d198f6ca05b15fdb084e08d791acfff4280c8bb7396e14eebdf7",
@@ -23876,6 +26147,53 @@
       "level": "ROW",
       "name": "role_validations_input_completeness",
       "table": "role_validations",
+      "timing": "AFTER",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": {
+        "name": "strategy_results_complete",
+        "schema": "current_schema",
+        "table": "strategy_results"
+      },
+      "deferrable": true,
+      "enabled": "origin",
+      "events": [
+        "INSERT"
+      ],
+      "function_definition_sha256": "f75f7b2a51a6333a3928edd304510b6ef8b417e6763c43ad79522fbf7274cee0",
+      "function_name": "strategy_check_complete",
+      "function_schema": "current_schema",
+      "initially_deferred": true,
+      "level": "ROW",
+      "name": "strategy_results_complete",
+      "table": "strategy_results",
+      "timing": "AFTER",
+      "update_of_columns": [],
+      "when": null
+    },
+    {
+      "arguments": "",
+      "constraint": {
+        "name": "strategy_runs_complete",
+        "schema": "current_schema",
+        "table": "strategy_runs"
+      },
+      "deferrable": true,
+      "enabled": "origin",
+      "events": [
+        "INSERT",
+        "UPDATE"
+      ],
+      "function_definition_sha256": "f75f7b2a51a6333a3928edd304510b6ef8b417e6763c43ad79522fbf7274cee0",
+      "function_name": "strategy_check_complete",
+      "function_schema": "current_schema",
+      "initially_deferred": true,
+      "level": "ROW",
+      "name": "strategy_runs_complete",
+      "table": "strategy_runs",
       "timing": "AFTER",
       "update_of_columns": [],
       "when": null

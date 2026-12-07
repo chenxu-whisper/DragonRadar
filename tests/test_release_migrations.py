@@ -42,11 +42,13 @@ SUPPORTED_FROM = [
     "0013_query",
     "0014_research",
 ]
-RELEASE_HEAD = "0018_research_contract"
+RELEASE_HEAD = "0020_strategies"
 ADDITIVE_REVISIONS = [
     "0015_daily_ai",
     "0016_clock_lineage",
     "0017_analysis_limits",
+    "0018_research_contract",
+    "0019_monitoring_flow",
     RELEASE_HEAD,
 ]
 
@@ -161,10 +163,10 @@ def test_release_manifest_matches_single_linear_graph(verifier):
     assert manifest["supported_from"] == SUPPORTED_FROM
     assert graph["bases"] == ["0001_foundation"]
     assert graph["heads"] == [RELEASE_HEAD]
-    assert graph["revision_count"] == 26
+    assert graph["revision_count"] == 28
     assert result == {
         "head": RELEASE_HEAD,
-        "revision_count": 26,
+        "revision_count": 28,
         "errors": [],
     }
 
@@ -812,7 +814,7 @@ def test_default_cli_clean_gate_prevents_success_for_valid_draft(
         "verify_manifest",
         lambda _: {
             "head": RELEASE_HEAD,
-            "revision_count": 26,
+            "revision_count": 28,
             "errors": [],
         },
     )
@@ -1166,7 +1168,7 @@ def test_built_wheel_contains_all_release_migration_resources(built_wheel):
         f"dragon_radar/migrations/versions/{path.name}"
         for path in (MIGRATIONS / "versions").glob("*.py")
     }
-    assert len(migration_files) == 26
+    assert len(migration_files) == 28
     assert "dragon_radar/migrations/release_manifest.json" in names
     assert "dragon_radar/storage/schema_contract.json" in names
 

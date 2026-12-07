@@ -140,7 +140,7 @@ def test_fresh_head_preserves_live_metadata(database):
     with database.engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM alembic_version"))
-            == "0018_research_contract"
+            == "0020_strategies"
         )
         assert {"result_schema_version", "compute_contract_sha256"} <= {
             c["name"] for c in inspect(connection).get_columns("research_backtest_runs")

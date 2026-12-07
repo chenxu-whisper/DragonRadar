@@ -112,7 +112,7 @@ test('implemented reset destinations retain a fixed historical snapshot and hone
   await mockNewsMissing(page);
   await page.goto(`/?snapshot=${OLD}&date=2026-09-09`);
   const nav = page.getByRole('navigation', { name: '主导航' });
-  await expect(nav.getByRole('link')).toHaveText(['市场总览', '市场消息', '龙头梯队', '涨幅分析', '监管观察', '我的复盘']);
+  await expect(nav.getByRole('link')).toHaveText(['市场总览', '市场消息', '龙头梯队', '策略筛选', '涨幅分析', '监管观察', '我的复盘']);
 
   await nav.getByRole('link', { name: '市场消息', exact: true }).click();
   await expect(page).toHaveURL(/view=news/);
@@ -224,7 +224,9 @@ test('mobile navigation and local editor fit a 375px viewport', async ({ page })
   await mockMarket(page, { empty: true });
   await page.goto('/?view=review');
   await page.getByRole('button', { name: '展开导航' }).click();
-  await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link')).toHaveCount(6);
+  await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link')).toHaveText([
+    '市场总览', '市场消息', '龙头梯队', '策略筛选', '涨幅分析', '监管观察', '我的复盘',
+  ]);
   await expect(page.getByRole('heading', { name: '我的复盘', exact: true })).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,

@@ -13,7 +13,13 @@ const defaultWebServer = {
 
 const defaultConfig = defineConfig({
   testDir: './tests/e2e',
-  testIgnore: '**/reset-*.spec.ts',
+  testIgnore: [
+    '**/reset-*.spec.ts', '**/v21-market.spec.ts',
+    '**/monitoring.spec.ts', '**/strategies.spec.ts',
+    // These suites have their own capability flags and operator prerequisites.
+    '**/b8-residual.spec.ts', '**/parent-frontend-fixes.spec.ts',
+    '**/parent-source-clocks.spec.ts',
+  ],
   outputDir: './.temp/playwright/results',
   fullyParallel: true,
   workers: 2,

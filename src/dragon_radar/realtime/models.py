@@ -193,6 +193,13 @@ class SectorFlowPoint(RealtimeModel):
     net_inflow: FiniteDecimal | None
     unit: NonBlankText
     unavailable_reason: NonBlankText | None = None
+    currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
+    basis: Literal["unknown", "cumulative", "interval"] = "unknown"
+    interval_start_at: UTCDateTime | None = None
+    source_sequence: Annotated[int, Field(ge=0, le=2**63 - 1)] | None = None
+    session_id: SafeIdentifier | None = None
+    counter_id: SafeIdentifier | None = None
+    continuity: Literal["unknown", "contiguous", "gap", "reset"] = "unknown"
 
     @model_validator(mode="after")
     def validate_availability(self) -> Self:
@@ -200,6 +207,11 @@ class SectorFlowPoint(RealtimeModel):
             raise ValueError("missing flow requires unavailable_reason")
         if self.net_inflow is not None and self.unavailable_reason is not None:
             raise ValueError("available flow must not have unavailable_reason")
+        if (
+            self.interval_start_at is not None
+            and self.interval_start_at >= self.event_at
+        ):
+            raise ValueError("interval_start_at must precede event_at")
         return self
 
 
@@ -321,6 +333,16 @@ class SectorFlowRecord(RealtimeModel):
     source_version: SafeIdentifier
     available_at: UTCDateTime
     point: SectorFlowPoint
+    interval_net_inflow: FiniteDecimal | None = None
+    interval_unavailable_reason: NonBlankText | None = "basis_unknown"
+
+    @model_validator(mode="after")
+    def validate_interval_availability(self) -> Self:
+        if (self.interval_net_inflow is None) != (
+            self.interval_unavailable_reason is not None
+        ):
+            raise ValueError("interval amount requires exactly one availability state")
+        return self
 
 
 class QuoteReadResult(RealtimeModel):

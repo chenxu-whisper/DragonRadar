@@ -33,7 +33,7 @@ for (const [view, title, modules] of [
       await expect(page.getByRole('region', { name, exact: true })).toContainText('未选择可读快照');
     }
     await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link')).toHaveText([
-      '市场总览', '市场消息', '龙头梯队', '涨幅分析', '监管观察', '我的复盘',
+      '市场总览', '市场消息', '龙头梯队', '策略筛选', '涨幅分析', '监管观察', '我的复盘',
     ]);
     await expect(page.getByLabel('工作台状态')).toContainText('股票池');
     await expect(page.getByLabel('工作台状态')).toContainText('数据质量');

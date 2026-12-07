@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-import { ID, mockMarket } from '../fixtures/market';
+import { ID, mockMarket, snapshot } from '../fixtures/market';
 
 const DATE = '2026-09-10';
 const SECURITY = 'TEST001';
@@ -20,13 +20,13 @@ type MockOptions = {
   anomalyPages?: boolean;
 };
 
-function envelope(
+function realtimeEnvelope(
   data: unknown,
   changes: Record<string, unknown> = {},
 ) {
   return {
     trade_date: DATE,
-    as_of: '2026-09-10T02:00:00Z',
+    as_of: snapshot.as_of,
     snapshot_id: null,
     source: SOURCE,
     source_version: 'v1',
@@ -53,7 +53,7 @@ async function mockRealtime(page: Page, options: MockOptions = {}) {
   // Task 28 overview-only research section: stub its sole request so the
   // visual/console-clean tests do not see an unstubbed 404.
   await page.route('**/api/market/sentiment/research?**', route =>
-    route.fulfill({ json: envelope(null, {
+    route.fulfill({ json: realtimeEnvelope(null, {
       snapshot_id: ID,
       quality_flags: ['materialization_unavailable'],
     }) }));
@@ -61,6 +61,13 @@ async function mockRealtime(page: Page, options: MockOptions = {}) {
   async function respond(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
+    const envelope = (data: unknown, changes: Record<string, unknown> = {}) =>
+      realtimeEnvelope(data, {
+        ...changes,
+        ...(data === null && url.searchParams.has('source_id')
+          ? { source: url.searchParams.get('source_id') } : {}),
+        as_of: url.searchParams.get('as_of') ?? snapshot.as_of,
+      });
     requests.push({ method: request.method(), path: url.pathname });
     if (request.method() !== 'GET') {
       return route.fulfill({ status: 405, json: { code: 'METHOD_NOT_ALLOWED' } });
@@ -191,8 +198,6 @@ async function mockRealtime(page: Page, options: MockOptions = {}) {
     if (url.pathname === '/api/market/sector-flow/intraday') {
       if (isNull('flow')) {
         return route.fulfill({ json: envelope(null, {
-          source: null,
-          source_version: null,
           coverage: { expected: 1, valid: 0, excluded: 0, missing: 1 },
           quality_flags: ['no_data'],
         }) });
@@ -256,6 +261,18 @@ function flowPoint(
     net_inflow: netInflow,
     unit,
     unavailable_reason: unavailableReason,
+    basis: 'interval',
+    amount: netInflow,
+    currency: unit,
+    interval_start_at: new Date(Date.parse(eventAt) - 60_000).toISOString(),
+    source_sequence: null,
+    session_id: 'morning',
+    counter_id: null,
+    continuity: unavailableReason ? 'gap' : 'contiguous',
+    raw_unavailable_reason: unavailableReason,
+    interval_basis: 'interval',
+    interval_net_inflow: netInflow,
+    interval_unavailable_reason: unavailableReason,
   };
 }
 
@@ -289,6 +306,13 @@ async function openSelected(page: Page) {
     `/?view=overview&snapshot=${ID}&date=${DATE}&security=${SECURITY}&sector=${SECTOR}`,
   );
   await expect(page.getByRole('region', { name: '实时证据账本' })).toBeVisible();
+}
+
+async function fixFlowSelection(page: Page) {
+  const ledger = page.getByRole('region', { name: '实时证据账本' });
+  await ledger.getByLabel('实时来源 ID', { exact: true }).fill(SOURCE);
+  await ledger.getByLabel('资金流批次 ID', { exact: true }).fill(BATCH);
+  await ledger.getByRole('button', { name: '应用实时选择', exact: true }).click();
 }
 
 test('C3 mounted independent source/batch/PIT controls emit exact GET pins', async ({ page }) => {
@@ -347,9 +371,9 @@ test('C3 traverses all 111 equal-time anomalies, freezes PIT, and removes termin
   expect(batches).toEqual(Array.from({ length: 111 }, (_, index) => `batch-${111 - index}`));
   expect(new Set(batches).size).toBe(111);
   expect(calls).toHaveLength(3);
-  expect(calls[0].searchParams.has('as_of')).toBe(false);
-  expect(calls[1].searchParams.get('as_of')).toBe('2026-09-10T02:00:00Z');
-  expect(calls[2].searchParams.get('as_of')).toBe('2026-09-10T02:00:00Z');
+  expect(calls.map(url => url.searchParams.get('as_of'))).toEqual([
+    snapshot.as_of, snapshot.as_of, snapshot.as_of,
+  ]);
   await page.getByRole('button', { name: '刷新实时证据', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(50);
   expect(calls.at(-1)?.searchParams.has('cursor')).toBe(false);
@@ -407,6 +431,7 @@ test('browser JSON.parse exposes lexical source for Decimal decoding', async ({ 
 test('shows delayed source time, stream gap, unavailable flow, and auditable anomaly', async ({ page }) => {
   const requests = await mockRealtime(page);
   await openSelected(page);
+  await fixFlowSelection(page);
 
   const panel = page.getByRole('region', { name: '实时证据账本' });
   await expect(panel.getByText('延迟 5,000 ms')).toBeVisible();
@@ -421,8 +446,9 @@ test('shows delayed source time, stream gap, unavailable flow, and auditable ano
     name: `题材分时资金流 · ${SECTOR}`,
   }).locator('..').locator('..');
   await expect(flowSection.getByText('不可用', { exact: true }).first()).toBeVisible();
-  await expect(panel.getByText('资金流不可用：field_not_authorized')).toBeVisible();
-  await expect(panel.getByRole('img', { name: /资金流/ })).toHaveCount(0);
+  await expect(panel.getByRole('table', { name: '题材分时资金流审计记录' }))
+    .toContainText('原始：field_not_authorized');
+  await expect(flowSection.getByRole('img')).toHaveCount(0);
   await expect(panel.getByRole('row', {
     name: /return-v1.*0\.025.*0\.02.*batch-1.*incomplete/,
   })).toBeVisible();
@@ -432,8 +458,9 @@ test('shows delayed source time, stream gap, unavailable flow, and auditable ano
 test('keeps an unavailable funding point as a disconnected chart gap', async ({ page }) => {
   await mockRealtime(page, { flowGap: true });
   await openSelected(page);
+  await fixFlowSelection(page);
 
-  const chart = page.getByRole('img', { name: /题材分时净流入/ });
+  const chart = page.getByRole('img', { name: /区间净流入，金额 CNY/ });
   await expect(chart.locator('canvas')).toBeVisible();
   const series = await chart.evaluate(async element => {
     const url = performance.getEntriesByType('resource')
@@ -443,15 +470,19 @@ test('keeps an unavailable funding point as a disconnected chart gap', async ({ 
     const echarts = await import(url);
     const option = echarts.getInstanceByDom(element).getOption();
     return {
-      connectNulls: option.series[0].connectNulls,
-      data: option.series[0].data,
-      labels: option.xAxis[0].data,
+      type: option.series[0].type,
+      data: option.series[0].data.map((point: { value: unknown }) => point.value),
+      axis: option.xAxis[0].type,
     };
   });
   expect(series).toEqual({
-    connectNulls: false,
-    data: [1, null, 2],
-    labels: ['09:30', '09:31', '09:32'],
+    type: 'bar',
+    data: [
+      [Date.parse(`${DATE}T01:30:00Z`), 1],
+      [Date.parse(`${DATE}T01:31:00Z`), null],
+      [Date.parse(`${DATE}T01:32:00Z`), 2],
+    ],
+    axis: 'time',
   });
 });
 
@@ -514,6 +545,7 @@ test('keeps same-minute sources as separate minute series with independent gaps'
 test('splits mixed-unit flow series while retaining zero, gaps, and audit units', async ({ page }) => {
   await mockRealtime(page, { flowMixedUnits: true });
   await openSelected(page);
+  await fixFlowSelection(page);
 
   const panel = page.getByRole('region', { name: '实时证据账本' });
   await expect(panel.getByText(/混合单位.*按单位拆分/)).toBeVisible();
@@ -524,32 +556,37 @@ test('splits mixed-unit flow series while retaining zero, gaps, and audit units'
     name: /09:32.*不可用.*CNY.*field_not_authorized/,
   })).toBeVisible();
 
-  const chart = panel.getByRole('img', { name: /题材分时净流入.*混合单位/ });
-  const series = await chart.evaluate(async element => {
+  const charts = panel.getByRole('img', { name: /区间净流入，金额/ });
+  await expect(charts).toHaveCount(2);
+  await expect(charts.nth(0).locator('canvas')).toBeVisible();
+  await expect(charts.nth(1).locator('canvas')).toBeVisible();
+  const series = await charts.evaluateAll(async elements => {
     const url = performance.getEntriesByType('resource')
       .map(entry => entry.name)
       .find(name => name.includes('/echarts_core.js'));
     if (!url) throw new Error('ECharts module was not loaded');
     const echarts = await import(url);
-    return echarts.getInstanceByDom(element).getOption().series.map((item: {
-      name: unknown;
-      connectNulls: unknown;
-      data: unknown;
-    }) => ({
-      name: item.name,
-      connectNulls: item.connectNulls,
-      data: item.data,
-    }));
+    return elements.map(element => {
+      const option = echarts.getInstanceByDom(element).getOption();
+      return {
+        unit: option.yAxis[0].name,
+        type: option.series[0].type,
+        data: option.series[0].data.map((point: { value: unknown }) => point.value),
+      };
+    });
   });
   expect(series).toEqual([
-    { name: '净流入 (CNY)', connectNulls: false, data: [0, null, null] },
-    { name: '净流入 (USD)', connectNulls: false, data: [null, 10, null] },
+    { unit: 'CNY / CNY', type: 'bar', data: [
+      [Date.parse(`${DATE}T01:30:00Z`), 0], [Date.parse(`${DATE}T01:32:00Z`), null],
+    ] },
+    { unit: 'USD / USD', type: 'bar', data: [[Date.parse(`${DATE}T01:31:00Z`), 10]] },
   ]);
 });
 
 test('keeps per-resource unavailable evidence when another resource has data', async ({ page }) => {
   await mockRealtime(page, { nullResources: ['flow'] });
   await openSelected(page);
+  await fixFlowSelection(page);
 
   const panel = page.getByRole('region', { name: '实时证据账本' });
   await expect(panel.getByRole('table', { name: '实时报价' })).toBeVisible();
@@ -568,6 +605,7 @@ test('shows all resource evidence and the global empty state when all data is nu
     nullResources: ['quotes', 'minutes', 'anomalies', 'flow'],
   });
   await openSelected(page);
+  await fixFlowSelection(page);
 
   const panel = page.getByRole('region', { name: '实时证据账本' });
   for (const name of ['实时报价', '分钟记录', '异动最近一页', '分时资金流']) {
@@ -628,6 +666,9 @@ for (const target of [
     await page.setViewportSize({ width: target.width, height: target.height });
     await mockRealtime(page);
     await openSelected(page);
+    await fixFlowSelection(page);
+    await expect(page.getByRole('table', { name: '实时报价', exact: true })).toBeVisible();
+    await expect(page.getByRole('table', { name: '题材分时资金流审计记录' })).toBeVisible();
 
     const metrics = await page.evaluate(() => {
       const panel = document.querySelector('[aria-label="实时证据账本"]');
@@ -662,4 +703,46 @@ test('does not request realtime endpoints without a selected security or sector'
   await expect(page.getByRole('heading', { name: '市场总览' })).toBeVisible();
   await expect(page.getByRole('region', { name: '实时证据账本' })).toHaveCount(0);
   expect(requests).toEqual([]);
+});
+
+test('historical flow requires explicit source and batch and retains publication PIT', async ({ page }) => {
+  await mockRealtime(page);
+  const flows: URL[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/market/sector-flow/intraday') flows.push(url);
+  });
+  await openSelected(page);
+  const ledger = page.getByRole('region', { name: '实时证据账本' });
+  await expect(ledger.getByText('延迟 5,000 ms')).toBeVisible();
+  await expect(ledger.getByText(/历史上下文的资金流需要固定来源/)).toBeVisible();
+  expect(flows).toEqual([]);
+  await ledger.getByLabel('实时来源 ID', { exact: true }).fill(SOURCE);
+  await ledger.getByRole('button', { name: '应用实时选择', exact: true }).click();
+  await expect(ledger.getByText('延迟 5,000 ms')).toBeVisible();
+  expect(flows).toEqual([]);
+  await fixFlowSelection(page);
+  await expect(ledger.getByRole('table', { name: '题材分时资金流审计记录' })).toBeVisible();
+  expect(flows).toHaveLength(1);
+  expect(Object.fromEntries(flows[0].searchParams)).toEqual({
+    date: DATE, sector: SECTOR, source_id: SOURCE, batch_id: BATCH, as_of: snapshot.as_of,
+  });
+  await ledger.getByLabel('实时 PIT', { exact: true }).fill('2026-09-10T09:00:00Z');
+  await ledger.getByRole('button', { name: '应用实时选择', exact: true }).click();
+  await expect(ledger.getByText(/发布截止不可用或实时 PIT 晚于发布/)).toBeVisible();
+  await expect(ledger.getByRole('table')).toHaveCount(0);
+  expect(flows).toHaveLength(1);
+});
+
+test('rejects a realtime response with a PIT different from the publication request', async ({ page }) => {
+  await mockRealtime(page);
+  await page.route('**/api/realtime/quotes?**', route => route.fulfill({ json: realtimeEnvelope(null, {
+    trade_date: null, as_of: '2026-09-10T02:00:00Z',
+    coverage: { expected: 1, valid: 0, excluded: 0, missing: 1 },
+    quality_flags: ['no_data'],
+  }) }));
+  await openSelected(page);
+  const ledger = page.getByRole('region', { name: '实时证据账本' });
+  await expect(ledger.getByText('实时报价响应格式无效，已丢弃该响应。')).toBeVisible();
+  await expect(ledger.getByRole('table', { name: '实时报价', exact: true })).toHaveCount(0);
 });
